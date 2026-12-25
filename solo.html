@@ -27,7 +27,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .nxb{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#8d1720;color:#fff;border-radius:10px;padding:7px 12px;font-weight:700;font-size:14px}.nxb b{font-size:16px}
 .cbar{display:grid;grid-template-columns:auto 1fr 26px;align-items:center;gap:8px;width:100%;min-height:40px;padding:4px 10px 4px 12px;border-radius:10px;background:#e4efe8;color:var(--ink);text-align:left;font-size:14px}.cbar b{font-size:16px}.cbar span{text-align:right;font-weight:700}.cbar i{font-style:normal;font-weight:900;width:24px;height:24px;line-height:24px;border-radius:50%;background:var(--deep);color:#fff;text-align:center}.cbar.ng{background:#8d1720;color:#fff}.cbar.ng i{background:#fff;color:#8d1720}.rl p{margin:8px 0;font-size:14px;line-height:1.55}.rl b{display:block;font-size:15px}.race .pr{font-weight:700;color:#8d1720}.race .pr.y{color:#1c6b3f}.pen{color:var(--red);font-weight:900;font-size:14px}
 .stg{display:grid;grid-template-columns:repeat(6,1fr);background:var(--deep);color:#8fb09f;font-size:13px;font-weight:700;text-align:center}.stg span{padding:7px 0;border-bottom:4px solid transparent}.stg .ok{color:#fff}.stg .on{color:#ffd34d;border-color:#ffd34d}
-.lrow{padding:7px 0}.way{display:grid;gap:9px;margin-top:4px}.way button{text-align:left;border:2px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.5;color:var(--ink);background:#fff}.way b{display:block;font-size:17px}.way .on{border-color:var(--ink);background:var(--soft)}.kv b small{font-size:15px}
+.lrow{padding:7px 0}.hv.wv{flex:0 0 25%}.wv::before,.wv::after{display:none!important}@media(max-height:690px){.hv.wv{flex-basis:21%}.way button{padding:6px 11px!important;line-height:1.4!important}.way{gap:6px!important}}@media(max-height:645px){.hv.wv{flex-basis:18%}}.way{display:grid;gap:9px;margin-top:4px}.way button{text-align:left;border:2px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.5;color:var(--ink);background:#fff}.way b{display:block;font-size:17px}.way .on{border-color:var(--ink);background:var(--soft)}.kv b small{font-size:15px}
 </style>
 </head>
 <body>
@@ -1042,7 +1042,6 @@ function draw(){
  if(k==='home'){ambient('cv',[{coat:G.h.coat,silk:'#d3222a',cap:CAPS[0],x:.47,y:.9}],seaOf(yOf(abs())),(w,h)=>h/205,.78);
   document.querySelectorAll('[data-g]').forEach(cv=>{const[c,w,h]=fit(cv);if(!w)return;c.save();c.beginPath();c.rect(0,0,w,h);c.clip();if(cv.classList.contains('big'))gymScene(c,w,h,8,1,-1,G.h);else{const v=Math.max(20,h-38),H=v*1.55;c.translate(-w*.06,v-H);c.beginPath();gymScene(c,w*1.12,H,+cv.dataset.g,1.32,-1,G.h)}c.restore()})}
  lifeDraw(k);
- if(k==='retire')ambient('cv',[{coat:G.h.coat,x:.47,y:.9}],3,(w,h)=>h/190,.78);
  if(k==='result'&&$('#cv')){const z=RES.o[RES.p-1];prize('cv',{coat:G.h.coat,oc:'#d3222a',cap:z.cap,no:z.no},RES.p,RES.race.g,seaOf(yOf(RES.race.a)))}
  if(k==='foals')ambient('cv',[{coat:G.foals[G.fi].coat,x:.47,y:.92,still:1}],1,(w,h)=>h/175,.78);
  if(k==='entry'&&$('#ov')){const[c,w,h]=fit($('#ov'));plan(c,24,30,w-48,h-60,E.r.c,[],1)}
@@ -1082,6 +1081,54 @@ const ACT={
  pgo(){const r=PEND;dlg.close();gym(()=>enter(r,1))},pno(){const r=PEND;dlg.close();G.plan=[];enter(r,1)},heal(){while(G.inj&&!out()){nextTurn();if(miles())break}done();draw()},
  askret(){if(ageOf(abs())<3)return;ask(`<h2>${esc(G.h.n)}を引退させますか？</h2><p>引退すると、もうレースには出られません。このあと、種牡馬や乗馬などの進路を選びます。現役は6歳12月の終わりまで続けられます。</p><div class="two"><button class="alt" data-a="close">まだ走る</button><button class="go" data-a="ret">引退させる</button></div>`)},
  ret(){dlg.close();go('retire')}};
+/* ===== 引退と、その後の道の絵。kind=引退/種牡馬/繁殖牝馬/乗馬/功労馬。すべてコードで描く ===== */
+function wayScene(c,W,H,kind,e,h){
+ const k=H/205,co=h.coat,win=(h.g1?.length||0)>0,Y=H*.93,sky=(a,b)=>{const g=c.createLinearGradient(0,0,0,H*.6);g.addColorStop(0,a);g.addColorStop(1,b);c.fillStyle=g;c.fillRect(0,0,W,H*.6)},box=(x,y,w,q,f)=>{c.fillStyle=f;c.fillRect(x,y,w,q)};
+ const poly=(p,f)=>{c.fillStyle=f;c.beginPath();p.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.closePath();c.fill()};
+ const fence=(y,s,f)=>{for(let u=-10;u<W+20;u+=54*k*s)box(u,y-24*k*s,5*k*s,34*k*s,f);box(0,y-20*k*s,W,4*k*s,f);box(0,y-8*k*s,W,4*k*s,f)};
+ const grass=(y,a,b)=>{box(0,y,W,H-y,a);c.fillStyle=b;for(let j=0;j<40;j++){const u=h1(j)*W,v=y+h1(j+9)*(H-y);c.beginPath();c.moveTo(u-3*k,v);c.lineTo(u+Math.sin(e*2+j)*2,v-9*k);c.lineTo(u+3*k,v);c.fill()}};
+ const sign=(x,y,t,f)=>{const w=(t.length*13+18)*k;box(x-w/2,y,w,22*k,f);c.fillStyle='#fff';c.font=`900 ${13*k}px "Zen Kaku Gothic New",sans-serif`;c.textAlign='center';c.fillText(t,x,y+16*k)};
+ const man=(x,y,s,f,a,l)=>{c.save();c.translate(x,y);if(l)c.scale(-1,1);person(c,0,0,s,f,a);c.restore()},rope=(x,y,X,Z)=>{c.strokeStyle='#e9e2c8';c.lineWidth=2*k;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo((x+X)/2,Math.max(y,Z)+12*k,X,Z);c.stroke()};
+ const hd=Math.sin(e*1.2)*3;
+ if(kind==='種牡馬'){ // 種牡馬厩舎の前で、立派に立つ
+  sky('#7fbfe8','#e8f4f3');bush(c,W*.05,H*.5,34*k,'#5fa873','#3f8455');bush(c,W*.97,H*.5,38*k,'#5fa873','#3f8455');
+  const a=W*.14,b=W*.9,t=H*.24;box(a,t,b-a,H*.42,'#f3ead8');poly([[a-14*k,t+4*k],[a+20*k,H*.06],[b-20*k,H*.06],[b+14*k,t+4*k]],'#a63a2c');box(a-14*k,t+2*k,b-a+28*k,5*k,'#7d2a20');
+  const n=Math.max(3,Math.round((b-a)/(80*k))),g=(b-a)/n;for(let i=0;i<n;i++){const x=a+g*(i+.5);box(x-23*k,t+34*k,46*k,H*.66-t-34*k,'#6b4a33');box(x-19*k,t+38*k,38*k,26*k,'#2c211b');c.strokeStyle='#f3ead8';c.lineWidth=2.5*k;c.beginPath();c.moveTo(x-20*k,t+68*k);c.lineTo(x+20*k,H*.65);c.moveTo(x+20*k,t+68*k);c.lineTo(x-20*k,H*.65);c.stroke()}
+  sign(b-62*k,t+7*k,'種牡馬厩舎','#1c3f7a');grass(H*.66,'#79b86a','#5f9f55');box(0,H*.8,W,H*.2,'#d9c7a0');
+  horse(c,W*.47,Y,k*1.12,0,{coat:co,hd:hd-2},true);man(W*.47+128*k,H*.96,k*1.08,'#2157b5',-.5,1);rope(W*.47+92*k,Y-88*k,W*.47+103*k,H*.96-81*k);
+  if(win)for(let i=0;i<5;i++){const s=Math.max(0,Math.sin(e*2+i*1.7))*6*k,x=W*.47+Math.cos(i*2.4)*78*k,y=H*.5+Math.sin(i*2.4)*50*k;poly([[x,y-s],[x+s*.25,y],[x,y+s],[x-s*.25,y]],'#fff');poly([[x-s,y],[x,y+s*.25],[x+s,y],[x,y-s*.25]],'#fff')}}
+ else if(kind==='繁殖牝馬'){ // 春の放牧地で子馬と過ごす
+  land(c,W,H,300,1,H*.48,{});grass(H*.5,'#86c46c','#6aad55');fence(H*.6,.9,'#fff');
+  for(let j=0;j<24;j++){const u=h1(j+3)*W,v=H*(.66+h1(j+31)*.3);c.fillStyle=['#fff','#ffd92e','#f59ac0'][j%3];c.beginPath();c.arc(u,v,2.4*k,0,7);c.fill()}
+  horse(c,W*.8,H*.7,k*.5,0,{coat:2,gz:e*2+1},true);horse(c,W*.38,Y,k*1.08,0,{coat:co,gz:e*2.2+.4},true);
+  const j=Math.abs(Math.sin(e*2.4))*5*k;horse(c,W*.74,H*.96-j,k*.56,0,{coat:co===3||co===5?1:co,hd:Math.sin(e*3)*4},true);
+  for(let q=0;q<3;q++){const a=(e*.35+q/3)%1;heart(c,W*.62+Math.sin(e*2+q)*8*k,H*.55-a*48*k,(5+q)*k,1-a)}
+  for(let q=0;q<2;q++){const u=W*(.25+q*.4)+Math.sin(e*.9+q*2)*24*k,y=H*(.5+q*.08)+Math.cos(e*1.3+q)*10*k,f=Math.abs(Math.sin(e*9+q))*5*k;c.fillStyle=q?'#fff':'#ffd92e';c.beginPath();c.ellipse(u-f*.6,y,f*.7+1,4.5*k,-.5,0,7);c.ellipse(u+f*.6,y,f*.7+1,4.5*k,.5,0,7);c.fill()}}
+ else if(kind==='乗馬'){ // 乗馬クラブの馬場。背筋を伸ばした乗り手と先生
+  sky('#8fcbe9','#eef6f2');for(let i=0;i<8;i++)bush(c,i*W/7,H*.44,26*k*(.8+h1(i)*.5),'#5fae78','#3d8a57');
+  box(W*.06,H*.2,120*k,H*.32,'#fff');poly([[W*.06-10*k,H*.21],[W*.06+60*k,H*.06],[W*.06+130*k,H*.21]],'#2f7a52');sign(W*.06+60*k,H*.27,'乗馬クラブ','#2f7a52');
+  box(0,H*.5,W,H*.5,'#dcc08f');c.fillStyle='#c9aa76';for(let j=0;j<50;j++)c.fillRect(h1(j)*W,H*(.56+h1(j+7)*.44),7*k,1.6*k);fence(H*.6,.9,'#fff');
+  const x=W*.45+Math.sin(e*.5)*W*.05,b=Math.sin(e*4)*1.6*k,q=k*1.05;for(const[u,f]of[[W*.88,'#d3222a'],[W*.98,'#2157b5']]){poly([[u-8*k,H*.86],[u,H*.7],[u+8*k,H*.86]],f)}
+  horse(c,x,Y+b*.5,q,0,{coat:co,hd:hd+4},true);c.save();c.translate(x,Y+b);c.scale(q,q);c.lineCap='round';
+  c.strokeStyle='#3a2a20';c.lineWidth=1.8;c.beginPath();c.moveTo(80,-82+hd);c.quadraticCurveTo(52,-78,30,-94);c.stroke();c.fillStyle='#5a3423';c.beginPath();c.ellipse(0,-78,19,7,0,0,7);c.fill();
+  c.strokeStyle='#f7f4ea';c.lineWidth=9;c.beginPath();c.moveTo(-1,-84);c.lineTo(14,-70);c.stroke();c.strokeStyle='#1b1512';c.lineWidth=7;c.beginPath();c.moveTo(14,-68);c.lineTo(9,-47);c.lineTo(16,-45);c.stroke();
+  c.strokeStyle='#1c3f7a';c.lineWidth=15;c.beginPath();c.moveTo(-1,-88);c.lineTo(1,-108);c.stroke();c.lineWidth=5.5;c.beginPath();c.moveTo(3,-108);c.lineTo(14,-95);c.lineTo(30,-94);c.stroke();
+  c.fillStyle='#e8b48c';c.beginPath();c.arc(4,-124,7,0,7);c.fill();c.fillStyle='#1b1b1b';c.beginPath();c.arc(3,-126,8,3,6.4);c.fill();c.fillRect(8,-128,8,2.6);c.restore();man(W*.13,H*.9,k*.95,'#1f8a4c',-.7+Math.sin(e*2)*.15)}
+ else if(kind==='功労馬'){ // 夕方の養老牧場。会いに来た人と、草を食む余生
+  sky('#f2a877','#fde7bf');c.fillStyle='#fff3cf';c.beginPath();c.arc(W*.74,H*.3,22*k,0,7);c.fill();poly([[0,H*.5],[W*.2,H*.3],[W*.42,H*.44],[W*.66,H*.32],[W,H*.48],[W,H*.56],[0,H*.56]],'#b98a86');
+  box(W*.04,H*.36,64*k,H*.17,'#8a4a35');poly([[W*.04-8*k,H*.37],[W*.04+32*k,H*.22],[W*.04+72*k,H*.37]],'#5e3226');grass(H*.52,'#a9b45f','#8a9a4b');
+  bush(c,W*.93,H*.42,36*k,'#d98a4b','#b46a35');box(W*.93-4*k,H*.45,8*k,H*.14,'#6b4a33');
+  horse(c,W*.63,H*.7,k*.5,0,{coat:3,gz:e*1.6+2},true);horse(c,W*.42,Y-4*k,k*1.05,0,{coat:co,gz:e*1.7},true);fence(H*.985,1.15,'#f4efe2');
+  man(W*.8,H*1.0,k*.98,'#8c5a9a',-.6+Math.sin(e*3)*.2,1);man(W*.92,H*1.0,k*.74,'#e0a400',-.8+Math.sin(e*3+1)*.25,1);
+  for(let q=0;q<2;q++){const a=(e*.3+q/2)%1;heart(c,W*.76+Math.sin(e*2+q*2)*6*k,H*.5-a*40*k,5*k,1-a)}
+  for(let j=0;j<7;j++){const a=(e*.12+h1(j))%1;c.fillStyle='#e08a3c';c.beginPath();c.ellipse(W*(1-a*.5)-h1(j+4)*30*k,H*(.3+a*.6),4*k,2.2*k,e*2+j,0,7);c.fill()}}
+ else{ // 引退：競馬場で、厩務員と最後のあいさつ
+  land(c,W,H,300,3,H*.5,{stand:-W*.1,sw:W*1.3,ex:win?e:0});box(0,H*.55,W,H*.45,'#8fb35c');c.fillStyle='#7da34f';for(let i=0;i<5;i++)poly([[W*i*.24,H*.55],[W*(i*.24+.12),H*.55],[W*(i*.24+.02),H],[W*(i*.24-.1),H]],'#83a953');rail(c,W,H*.56,300,.9);
+  const x=W*.44;horse(c,x,Y,k*1.1,0,{coat:co,hd:hd+(win?0:5)},true);
+  if(win){for(let i=0;i<9;i++){const u=(i/8-.5)*2;rose(c,x+(28+u*20)*k,Y-(52-(1-u*u)*-14-28*Math.abs(u))*k,6.5*k,i%2?['#fff','#f2e2e6','#caa']:['#f0525a','#d3222a','#8d1720'])}}
+  man(x+126*k,H*.96,k*1.06,'#1f8a4c',-.55,1);rope(x+90*k,Y-82*k,x+101*k,H*.96-82*k);
+  if(win)for(let i=0;i<26;i++){const y=((h1(i+7)*H*1.2+e*(20+h1(i)*28))%(H*1.2))-H*.1,u=h1(i+3)*W+Math.sin(e*1.5+i)*9;c.save();c.translate(u,y);c.rotate(e*2+i);box(-3*k,-2*k,6*k,4*k,['#ffd34d','#d3222a','#fff','#2157b5'][i%4]);c.restore()}}}
+const wayAnim=(kind,h)=>{cancelAnimationFrame(amb);let t0=0;const f=t=>{const cv=$('#cv');if(!cv)return;t0||=t;const[c,W,H]=fit(cv);if(W){c.save();c.beginPath();c.rect(0,0,W,H);c.clip();wayScene(c,W,H,kind,calm?1.2:(t-t0)/1000+1,h);c.restore()}if(!calm||!W)amb=requestAnimationFrame(f)};amb=requestAnimationFrame(f)};
 /* ===== 馬の一生：誕生 → 幼駒 → 育成 → 現役 → 引退 → 進路 → 余生。暦は G.year（牧場の何年目か） ===== */
 const BREEDMAX=20; // 種牡馬・繁殖牝馬として働ける年齢の上限
 const yearNow=()=>G.h?G.h.b+ageOf(Math.min(abs(),LAST)):G.year;
@@ -1107,7 +1154,7 @@ const GROWUP=[null,
 const up1=(h,i,v)=>{h.P[i]=Math.min(100,h.P[i]+v);if(i===4)h.C[4]=h.P[4]};
 const stageBar=n=>`<div class="stg">${['誕生','幼駒','育成','現役','引退','余生'].map((x,i)=>`<span class="${i===n?'on':i<n?'ok':''}">${x}</span>`).join('')}</div>`;
 const grade3=h=>h.rec.filter(x=>x.p===1&&x.g>=3).length;
-const WAYS=h=>[h.sex==='牡'?['種牡馬','父として血を残します。次の代から配合に使えます。'+(grade3(h)?'重賞を勝っているので、よその牧場から種付け料も入ります。':'実績が少ないので、自分の牧場だけで使います。')]:['繁殖牝馬','母として血を残します。次の代から配合に使えます。'],['乗馬','乗馬クラブで第二の人生へ。お礼に300万円を受け取ります。配合には使えません。'],['功労馬','養老牧場でゆっくり過ごします。'+(grade3(h)?`会いに来るファンの見学料で${yen(fanFee(h))}円が入ります。`:'')+'配合には使えません。']];
+const WAYS=h=>[h.sex==='牡'?['種牡馬','次の代から、父として配合に使えます。'+(grade3(h)?'重賞勝ちなので種付け料も入ります。':'実績が少ないので種付け料は入りません。')]:['繁殖牝馬','次の代から、母として配合に使えます。'],['乗馬','乗馬クラブで第二の人生へ。お礼は300万円。配合には使えません。'],['功労馬','養老牧場で余生を過ごします。'+(grade3(h)?`見学料${yen(fanFee(h))}円。`:'')+'配合には使えません。']];
 const fanFee=h=>Math.min(2000,h.g1.length*300+grade3(h)*100);
 const whyEnd=h=>maiden()&&abs()>=DEAD?'3歳8月で未勝利戦が終わり、出られるレースがなくなりました。':abs()>LAST?'6歳の12月まで走り抜き、現役を終えました。':`${ageOf(abs())}歳${when(abs())}、引退を決めました。`;
 function lifeLog(h){ // 一生のあゆみ
@@ -1119,8 +1166,8 @@ function lifeLog(h){ // 一生のあゆみ
 const LIFE={
  grow(){const f=G.foals[G.fi],n=G.gw||0,q=GROWUP[n];return`<div class="view hv"><canvas id="cv"></canvas><div class="who"><div><h1>${esc(G.nm)}</h1><b>${f.sex}　${COAT[f.coat][0]}</b></div><div>${n?'1歳':'0歳 春'}</div></div></div>`+stageBar(n)+pane(n?`<h2>${q.t}</h2><p>${q.p}育て方を1つ選んでください。</p><div class="way">${q.c.map((c,i)=>`<button data-a="G${i}"><b>${c[0]}</b>${c[1]}</button>`).join('')}</div>`:`<h2>無事に生まれました</h2><p>生まれて1時間ほどで立ち上がり、母馬のお乳を飲みはじめました。しばらくは母馬のそばで過ごします。</p>${kv([['父',`<small>${esc(G.studs[G.ss].n)}</small>`],['母',`<small>${esc(G.mares[G.sm].n)}</small>`]])}<p class="note">このあと1歳、育成と進み、2歳の6月に競馬場へ入ります。</p>`)+(n?'':'<div class="bar"><button class="go" data-a="grow1">1歳に進む</button></div>')},
  retire(){const h=G.h,n=G.rt||0,W=WAYS(h),t=h.g1.length>=5?'歴史に残る名馬':h.g1.length>=2?'時代を築いた名馬':h.g1.length?'G1ホース':h.win>=4?'オープンで活躍した実力馬':h.win?'堅実に走った一頭':'まだ見ぬ夢は次の世代へ';
-  if(n===1)return topbar(esc(h.n)+'の進路')+stageBar(4)+pane(`<p>競走生活を終えた${esc(h.n)}の、これからを選んでください。</p><div class="way">${W.map((w,i)=>`<button class="${G.to===w[0]?'on':''}" data-a="W${i}"><b>${w[0]}</b>${w[1]}</button>`).join('')}</div>`)+`<div class="bar"><div class="two"><button class="alt" data-a="rt0">戻る</button><button class="go" data-a="rt2" ${G.to?'':'disabled'}>${G.to?G.to+'にする':'進路を選ぶ'}</button></div></div>`;
-  if(n===2)return topbar(esc(h.n)+'の一生')+stageBar(5)+pane(`<p><b>${esc(h.n)}は${G.to}になりました。</b>${G.to==='乗馬'?'人を乗せる新しい仕事が始まります。':G.to==='功労馬'?'牧場でのんびり暮らします。':'次の代の'+(h.sex==='牡'?'父':'母')+'として待っています。'}</p>${pager('life',lifeLog(h))}`)+`<div class="bar"><button class="go" data-a="next">次の年へ</button></div>`;
+  if(n===1)return topbar(esc(h.n)+'の進路')+stageBar(4)+`<div class="view hv wv"><canvas id="cv"></canvas></div>`+pane(`<p>これからの道を選んでください。</p><div class="way">${W.map((w,i)=>`<button class="${G.to===w[0]?'on':''}" data-a="W${i}"><b>${w[0]}</b>${w[1]}</button>`).join('')}</div>`)+`<div class="bar"><div class="two"><button class="alt" data-a="rt0">戻る</button><button class="go" data-a="rt2" ${G.to?'':'disabled'}>${G.to?G.to+'にする':'進路を選ぶ'}</button></div></div>`;
+  if(n===2)return topbar(esc(h.n)+'の一生')+stageBar(5)+`<div class="view hv wv"><canvas id="cv"></canvas></div>`+pane(`<p><b>${esc(h.n)}は${G.to}になりました。</b>${G.to==='乗馬'?'人を乗せる新しい仕事が始まります。':G.to==='功労馬'?'牧場でのんびり暮らします。':'次の代の'+(h.sex==='牡'?'父':'母')+'として待っています。'}</p>${pager('life',lifeLog(h))}`)+`<div class="bar"><button class="go" data-a="next">次の年へ</button></div>`;
   const b=h.rec.filter(x=>x.g>=3&&x.p<=3);
   return(V.retire?'':`<div class="view hv" style="flex-basis:26%"><canvas id="cv"></canvas></div>`)+`<div class="hero"><h1>${esc(h.n)}、引退</h1><p>${whyEnd(h)}${h.rec.length?`${t}でした。`:''}</p></div>`+tabs('retire',['成績','遺伝子'])+pane(V.retire?genes(h):kv([['成績',`${h.rec.length}戦${h.win}勝`],['賞金',yen(h.prize)],['G1勝利',h.g1.length]])+pager('ret',b.map(recRow),'重賞で3着以内に入った記録はありません。'))+`<div class="bar"><button class="go" data-a="rt1">これからの進路を選ぶ</button></div>`},
  news(){const q=G.nw||{l:[]};return`<div class="view hv" style="flex-basis:24%"><canvas id="cv"></canvas><div class="who"><div><h1>牧場の便り</h1><b>牧場${G.year}年目の春</b></div><div></div></div></div>`+pane(pager('nws',q.l.map(x=>`<div class="race lrow"><span class="gd">${x[0]}</span><span><b>${esc(x[1])}</b><small>${esc(x[2])}</small></span></div>`))+`<p class="note">次は${G.gen}代目。父と母を選ぶと来年の春に子が生まれ、3頭から1頭を選んで育てます。</p>`)+`<div class="bar"><button class="go" data-a="tofarm">${G.gen}代目の配合へ</button></div>`}};
@@ -1145,7 +1192,7 @@ function passYear(){
  if(breed){if(h.sex==='牡')own.unshift(keep);else G.mares.unshift(keep)}
  const drop=(a,n,w)=>{while(a.length>n){const x=a.pop();if(x.own)L.push(['引退',x.n,`${w}の枠がいっぱいのため、功労馬になりました`])}};drop(own,5,'種牡馬');drop(G.mares,8,'繁殖牝馬');if(!G.mares.length)G.mares.push(founder(46+Math.min(20,G.gen*2.5),'牝'));
  G.studs=[...own,...rv,...nw,...oth];if(!G.studs.some(x=>!x.own&&x.fee<=300)){const x=founder(48,'牡');x.fee=300;G.studs.push(x)}
- G.sm=0;G.ss=breed&&h.sex==='牡'?0:G.studs.reduce((b,x,i)=>!x.own&&x.fee<=G.money&&(b<0||total(x)>total(G.studs[b]))?i:b,-1);if(G.ss<0)G.ss=0;G.h=null;G.year=y;G.ly=y;G.rt=0;G.to='';G.nw={l:L};V.farm=0;V.home=0;V.log=0;V.retire=0;for(const x in PG)delete PG[x];market()}
+ G.sm=0;G.ss=breed&&h.sex==='牡'?0:G.studs.reduce((b,x,i)=>!x.own&&x.fee<=G.money&&(b<0||total(x)>total(G.studs[b]))?i:b,-1);if(G.ss<0)G.ss=0;G.h=null;G.year=y;G.ly=y;G.rt=0;G.to='';G.nw={l:L,to,h:{coat:h.coat,g1:h.g1}};V.farm=0;V.home=0;V.log=0;V.retire=0;for(const x in PG)delete PG[x];market()}
 Object.assign(ACT,{
  own(){G.nm=($('#nm').value.trim()||myname()).slice(0,9);G.gw=0;G.gc=[];go('grow')},
  grow1(){G.gw=1;go('grow')},rt0(){G.rt=0;go('retire')},rt1(){G.rt=1;V.retire=0;delete PG.life;go('retire')},rt2(){if(!G.to)return;G.rt=2;go('retire')},
@@ -1155,7 +1202,8 @@ function lifeKey(k,i){
  if(k==='W'){G.to=WAYS(G.h)[i][0];go('retire')}}
 const lifeDraw=k=>{if(!$('#cv'))return;const co=h=>h?.coat??1;
  if(k==='grow'){const f=G.foals[G.fi],n=G.gw||0;ambient('cv',n===2?[{coat:f.coat,silk:'#2157b5',cap:CAPS[3],x:.47,y:.9}]:n?[{coat:3,x:.2,y:.8,k:.55},{coat:0,x:.8,y:.82,k:.58},{coat:f.coat,x:.5,y:.93,k:.72}]:[{coat:co(G.mares[G.sm]),x:.38,y:.88,still:1},{coat:f.coat,x:.68,y:.95,k:.52,still:1}],n===2?2:1,(w,h)=>h/205,.78)}
- if(k==='news'){const L=G.hall.filter(x=>yearNow()-x.b<x.life).slice(0,3);ambient('cv',(L.length?L:[{fin:{coat:0}}]).map((x,i)=>({coat:co(x.fin),x:[.6,.25,.85][i],y:[.95,.86,.84][i],k:[1,.72,.66][i],still:1})),1,(w,h)=>h/200,.78)}};
+ if(k==='retire'){const n=G.rt||0;wayAnim(n&&G.to||'引退',G.h)}
+ if(k==='news'&&G.nw?.to)wayAnim(G.nw.to,G.nw.h);else if(k==='news'){const L=G.hall.filter(x=>yearNow()-x.b<x.life).slice(0,3);ambient('cv',(L.length?L:[{fin:{coat:0}}]).map((x,i)=>({coat:co(x.fin),x:[.6,.25,.85][i],y:[.95,.86,.84][i],k:[1,.72,.66][i],still:1})),1,(w,h)=>h/200,.78)}};
 document.addEventListener('click',e=>{
  const w=e.target.closest?.('[data-w]');if(w){$('#wcap').textContent=w.dataset.w;return}
  const b=e.target.closest?.('[data-a]');if(!b||b.disabled||(busy&&!dlg.open))return;wake();const a=b.dataset.a;if(ACT[a])return ACT[a]();
