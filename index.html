@@ -197,6 +197,10 @@ button{transition:transform .12s,background .2s,border-color .2s}button:active{t
 .nxb.dl{background:#8d1720}
 #solo{position:fixed;inset:0;z-index:30;background:var(--deep);color:#fff;display:grid;align-content:center;gap:12px;padding:0 20px;text-align:center}#solo iframe{position:absolute;inset:0;width:100%;height:100%;border:0}#solo:has(button) iframe{display:none}
 .rcb{display:grid;grid-template-columns:1fr auto;gap:8px}.title2 .rcb .go{min-height:42px;padding:0 18px;font-size:16px}.rcb input{letter-spacing:.12em}.rno{font:700 26px/1.1 "Barlow Condensed",monospace!important;letter-spacing:.14em;user-select:all;-webkit-user-select:all}.nxb .alt{min-height:42px;font-size:14px;padding:0 12px;color:var(--ink);background:#fff}
+
+.pen{color:var(--red);font-weight:900;font-size:14px}
+.cbar{display:grid;grid-template-columns:auto 1fr 26px;align-items:center;gap:8px;width:100%;min-height:40px;padding:4px 10px 4px 12px;border-radius:10px;background:#e4efe8;color:var(--ink);text-align:left;font-size:14px}.cbar b{font-size:16px}.cbar span{text-align:right;font-weight:700}.cbar i{font-style:normal;font-weight:900;width:24px;height:24px;line-height:24px;border-radius:50%;background:var(--deep);color:#fff;text-align:center}.cbar.ng{background:#8d1720;color:#fff}.cbar.ng i{background:#fff;color:#8d1720}.rl p{margin:8px 0;font-size:14px;line-height:1.55}.rl b{display:block;font-size:15px}.race .pr{font-weight:700;color:#8d1720}.race .pr.y{color:#1c6b3f}
+@media(max-height:610px){.cbar{min-height:32px;padding:2px 8px 2px 10px}.nxb{padding:3px 10px;font-size:13px;line-height:1.3}.nxb b{font-size:14px}.pane.t2{gap:5px}}
 </style>
 <main id="app"></main>
 <section id="race" aria-label="レース">
@@ -444,11 +448,12 @@ function train(i,q=1,lv=G.lv??1){ // 1本の調教。q=タイミングの出来�
   G.fat=clamp(G.fat+m.f*[.5,1,1.7][lv]*(has(h,'タフネス')?.72:1),0,100);if(i===4)h.ap.d=Math.min(98,h.ap.d+.35*p*q)}
  else if(i===7){G.fat=Math.max(0,G.fat+m.f);if(rnd()<.5&&G.cond<5){G.cond++;o.msg='気分が良さそうです。調子が上がりました。'}else o.msg='だんだん懐いてきました。'}
  else{G.fat=Math.max(0,G.fat+m.f);o.msg='ゆっくり休ませました。'}
+ if(i===6&&h.gs){h.gs=0;o.gs=1}
  if(m.sk){const x=h.sk[i]||0;h.sk[i]=x+(m.g?[.7,1,1.5][lv]*(.6+q*.4):1.3);if(x<SKN&&h.sk[i]>=SKN){o.learn=m;if(i===4)h.ap.d=Math.min(98,h.ap.d+12)}}
  const a=eff(h);AB.slice(0,4).forEach((n,k)=>{if(a[k]-b[k]>.04)o.up.push([n,b[k],a[k],h.P[k]-P0[k],h.P[k]])});
  G.bad=0;if(m.g&&hurt()){o.hurt=G.log;G.act=0}else G.log=o.learn?`特技「${o.learn.sk}」を覚えました！`:o.brk?`${o.brk}の素質が限界を超えました！`:o.up.length?`${m.n}：${o.up.map(u=>u[0]+' +'+(u[2]-u[1]).toFixed(1)).join('、')}`:o.msg;
  save();return o}
-function reco(d){const h=G.h;if(G.fat>=(d?40:46))return 8;if(G.cond<=2&&!(G.did||[]).includes(7))return 7;const w=[1.35,h.C[1]<(d?need(d)+6:40)?1.6:.75,1.1,.85],v=w.map((k,i)=>((h.P[i]-h.C[i])*.07+.12)*k),e=MENU.map((m,i)=>m.g?m.g.reduce((s,g,k)=>s+g*v[k],0)*[1,.8,.65][Math.min(2,(G.did||[]).filter(x=>x===i).length)]:0);return e.indexOf(Math.max(...e))}
+function reco(d){const h=G.h;if(h.gs&&!(G.did||[]).includes(6))return 6;if(G.fat>=(d?40:46))return 8;if(G.cond<=2&&!(G.did||[]).includes(7))return 7;const w=[1.35,h.C[1]<(d?need(d)+6:40)?1.6:.75,1.1,.85],v=w.map((k,i)=>((h.P[i]-h.C[i])*.07+.12)*k),e=MENU.map((m,i)=>m.g?m.g.reduce((s,g,k)=>s+g*v[k],0)*[1,.8,.65][Math.min(2,(G.did||[]).filter(x=>x===i).length)]:0);return e.indexOf(Math.max(...e))}
 function hurt(){const p=Math.max(0,G.fat-52)/100*(1.25-G.h.P[4]/100)*.24;if(rnd()<p){G.inj=2+ri(3);G.bad=1;G.cond=2;G.log=`脚を痛めました。半月${G.inj}回ぶん休みます。`;return 1}}
 /* ===== レースの計算 ===== */
 const hash=t=>{let x=7;for(const c of t)x=(x*31+c.charCodeAt(0))%9973;return x};
@@ -462,6 +467,61 @@ const power=(x,r)=>x.S*.45+x.A*.25+x.G*.12+Math.min(0,x.T-need(r.d))*.35-(x.sp||
 function price(f,k,key){ // k=票の読み違いの大きさ。単勝控除率20%
  const e=f.map(x=>Math.exp((x.q+x.nz*k)/5.4)),m=e.reduce((a,b)=>a+b,0);f.forEach((x,i)=>{x.p=Math.max(e[i]/m,.0016);x[key]=clamp(Math.round(8/x.p)/10,1.1,499)});
  [...f].sort((a,b)=>b.p-a.p).forEach((x,i)=>x.pop=i+1)}
+/* ===== 出走のきまり（1人用とオンラインで共通）。金額は万円。目安の金額 BORDER を変えると、重賞の出やすさが変わる ===== */
+const YOUNG=34; // 3歳6月前半。ここまでは同い年だけで走り、2勝・3勝クラスがない
+const CLN=['未勝利','1勝クラス','2勝クラス','3勝クラス','オープン'];
+const TRIAL={ // 優先出走権：本番 → [前哨戦, 何着まで]
+ フェブラリーS:[['プロキオンS',1],['根岸S',1]],高松宮記念:[['阪急杯',1],['オーシャンS',1]],大阪杯:[['中山記念',1],['金鯱賞',1]],桜花賞:[['チューリップ賞',3],['フィリーズレビュー',3]],皐月賞:[['弥生賞',3],['スプリングS',3]],
+ '天皇賞（春）':[['阪神大賞典',1],['日経賞',1]],NHKマイルC:[['ニュージーランドT',3],['チャーチルダウンズC',3]],ヴィクトリアマイル:[['阪神牝馬S',1],['福島牝馬S',1]],オークス:[['桜花賞',5],['フローラS',2]],日本ダービー:[['皐月賞',5],['青葉賞',2]],
+ 安田記念:[['マイラーズC',1],['京王杯スプリングC',1]],スプリンターズS:[['キーンランドC',1],['セントウルS',1]],秋華賞:[['紫苑S',3],['ローズS',3]],菊花賞:[['セントライト記念',3],['神戸新聞杯',3]],'天皇賞（秋）':[['オールカマー',1],['毎日王冠',1],['京都大賞典',1]],
+ エリザベス女王杯:[['アイルランドT',1]],マイルチャンピオンシップ:[['富士S',1],['スワンS',1]],チャンピオンズC:[['みやこS',1],['武蔵野S',1]]};
+const FAN=['宝塚記念','有馬記念'];
+const BORDER={桜花賞:1000,皐月賞:1000,NHKマイルC:1000,オークス:1200,日本ダービー:1400,秋華賞:1500,菊花賞:1500,フェブラリーS:3500,高松宮記念:3500,スプリンターズS:3500,チャンピオンズC:3500,ヴィクトリアマイル:3000,エリザベス女王杯:3000,宝塚記念:4500,'天皇賞（秋）':4500,ジャパンカップ:5000,有馬記念:5000};
+const agR=r=>r.ag??(r.a<24?'2':r.a<=YOUNG-1?'3':yOf(r.a)>=10?'3+':'4');
+const agL=r=>({'2':'2歳','3':'3歳','3+':'3歳以上','4':'4歳以上'}[agR(r)]||'')+(r.f?'牝':'');
+const border=r=>{const g=agR(r);return r.g===5?BORDER[r.n]||(g==='2'?1200:4000):g==='2'?600:g==='3'?(r.g===4?1200:1000):r.g===4?3000:2400};
+/* 収得賞金：1着だけ（重賞は2着まで）加算する */
+const sgOne=x=>x.p===1?x.g>=3?PRIZE[x.g]/2:x.lb==='1勝'?500:x.lb==='2勝'?600:x.lb==='3勝'?900:x.lb==='OP'||x.g===2?x.a<24?600:x.a<YOUNG?1000:1200:x.g===1?500:400:x.p===2&&x.g>=3?PRIZE[x.g]*.2:0;
+const past0=h=>{const w=h.win-h.rec.filter(x=>x.p===1).length,g=h.g1.length-h.rec.filter(x=>x.p===1&&x.g>=5).length;return[w>0?[0,400,900,1500,2400][Math.min(4,w)]+Math.max(0,g)*5500:0,Math.max(0,g)*5500]}; // 持ち寄りの馬の、連れてくる前の成績ぶん
+const sgAll=(h,sf)=>past0(h)[0]+h.rec.reduce((s,x)=>s+(sf&&x.sf&&x.sf!==sf?0:sgOne(x)),0);
+const decOf=(h,a)=>{const[p,g]=past0(h);return sgAll(h)+h.rec.reduce((s,x)=>s+(a-x.a<=24?sgOne(x):0)+(x.g>=5&&a-x.a<=48?sgOne(x):0),0)+(p&&a<72?p:0)+(a<96?g:0)}; // 出走馬決定賞金＝全部＋直近1年＋直近2年のG1
+const clsOf=(h,a)=>{if(!h.win)return 0;const v=sgAll(h),c=v<=500?1:v<=1000?2:v<=1600?3:4;return a<YOUNG&&c>1?4:c};
+const debut=(h,a)=>!h.rec.length&&!h.win&&a<30; // 新馬戦はデビュー戦だけ、3歳3月まで
+const luck=t=>{let x=2166136261;for(const c of t)x=Math.imul(x^c.charCodeAt(0),16777619);x^=x>>>15;x=Math.imul(x,2246822507);x^=x>>>13;x=Math.imul(x,3266489909);return((x^x>>>16)>>>0)/4294967296}; // 同じ馬・同じレースなら、開き直しても同じ結果
+const susp=(h,a)=>h.sus>a;
+/* 出走できるか。ok=申し込める, p=出られる確率, why=だめな理由, t=ひとこと */
+function gate(r,h,now=r.a){
+ const no=why=>({ok:0,p:0,why,t:''}),yes=(t,p=1)=>({ok:1,p,why:'',t:p<1?`抽選 ${Math.round(p*100)}%`:t}),cur=r.a===now;
+ if(susp(h,r.a))return no('出走停止');if(cur&&h.gs)return no('ゲート再審査');
+ if(r.w!==undefined){const w=r.w,c=clsOf(h,r.a);if(S.mode===0&&!h.win&&r.a>=DEAD)return no('締め切り');if(w==='N')return debut(h,r.a)?yes(''):no('クラス違い');if(w<c||!w&&debut(h,r.a))return no('クラス違い');
+  if(!cur||!w)return yes('');const up=w>c;if(h.ex&&r.a-h.ex<=4&&!up)return yes('除外後の優先');const l=h.rec.at(-1),gap=l?r.a-l.a:9;
+  if(!up&&(gap>=4||w<3&&l.p<=5&&gap<=2||w>2&&l.p<=3&&gap<=4))return yes('優先');return yes('',(gap>=3?.95:gap===2?.85:.7)*(up?.65:1))}
+ if(r.g===6)return h.g1.length?yes(''):no('G1勝ちが必要');
+ if(!h.win)return no(r.g===5?'未勝利は不可':'賞金不足');
+ if(r.g===5){const T=TRIAL[r.n]||[];if(h.rec.some(x=>r.a-x.a<=8&&T.some(([n,k])=>x.n===n&&x.p<=k)))return yes('優先出走権');
+  if(agR(r)>'3'&&(h.rec.some(x=>r.a-x.a<=24&&(x.g>=5&&x.p<=3||x.g===4&&x.p===1))||past0(h)[1]&&r.a<72))return yes(FAN.includes(r.n)?'ファン投票':'レーティング')}
+ const b=border(r),v=r.g===5&&agR(r)==='3'?sgAll(h,'芝'):decOf(h,r.a),q=v/b;
+ return q>=1?yes('賞金順'):q>=.5?yes('',.1+(q-.5)*1.6):{...no('賞金不足'),t:`目安${yen(b)}円`}}
+const drawn=(r,h)=>{const g=gate(r,h);return g.ok&&(g.p>=1||luck(h.id+'/'+r.a+'/'+(r.key||r.n+r.d))<g.p)}; // 抽選
+const lostK=r=>r.a+(r.key||r.n+r.d),isLost=(r,h)=>h.lo?.includes(lostK(r));
+const lose=(r,h)=>{if(isLost(r,h))return;h.lo=[...(h.lo||[]).slice(-9),lostK(r)];h.ex=r.a}; // 除外された馬は、2か月以内の自己条件で優先される
+/* レースのあとの出走停止。返り値は知らせる文 */
+function penal(h,r,p,gap,cut){
+ const out=[],stop=(n,t)=>{h.sus=Math.max(h.sus||0,r.a+n*2);out.push(`${t}のため、${n}か月は出走できません。`)};
+ const lim=(r.d<1400?3:r.d<2000?4:5)+(r.c.sf==='ダ'?1:0)+(r.w==='N'&&r.a<24?1:0);
+ if(r.g<3&&gap>lim){h.to=(h.to||0)+1;stop(h.win?1:Math.min(3,h.to),'タイムオーバー')}
+ const l=h.rec.slice(1).slice(-3);if(!h.win&&r.a>=24&&l.length===3&&l.every(x=>x.p>=9)&&(r.a-(h.c3??-9)>4)){h.c3=r.a;stop(2,'3走続けて9着以下')}
+ if(!h.gs&&!has(h,'好スタート')&&rnd()<([3,5].includes(h.tmp)?.035:.008)){h.gs=1;out.push('ゲートを嫌がり、発走調教の再審査です。ゲートの調教を1本行うと合格できます。')}
+ return out.join('')}
+/* 条件戦の中身。w=クラス（N=新馬）, k=0短め 1長め 2ダート 3牝馬限定 */
+function condOf(a,w,k,cup=0){
+ const y=yOf(a),deb=w==='N',c=deb?0:clamp(+w||0,0,4),m=MEET[Math.floor(y/2)],v=m[(a+k)%m.length],sf=k===2?'ダ':'芝',ds=CS[v][sf].flatMap(x=>x.ds).filter(d=>k===2?d<=2100:k===1?d>=1800&&d<=(c?2600:2000):k===3?d>=1400&&d<=2000:d<=1600).sort((p,q)=>p-q),d=ds[(a*3+(a>>2)+(k===3?1:0))%ds.length],yg=a<YOUNG&&c>3;
+ const r={a,w:deb?'N':c,g:c>3?2:c?1:0,lb:deb?'新馬':c?COND[c][0]:'未勝利',lv:COND[c][1]+cup-(yg?5:0)-(k===3?2:0),pz:COND[c][2],d,c:course(v,sf,d),f:k===3?1:0};
+ r.n=(k===3?'牝馬限定 ':'')+(deb?'新馬戦':yg?agL(r).slice(0,2)+'オープン':c>3?'オープン特別':c?c+'勝クラス':'未勝利戦');return r}
+/* いま選べる条件戦の [クラス, 種類]。3つ目が1なら格上挑戦 */
+const condKeys=(h,a)=>{const w=debut(h,a)?'N':clsOf(h,a),ks=[0,1,2,...(h.sex==='牝'?[3]:[])],L=ks.map(k=>[w,k,0]);if(w!=='N'&&w<4&&(w||h.rec.length)){const u=a<YOUNG&&w===1?4:w+1;for(const k of[a%2,2])L.push([u,k,1])}return L};
+const clsBar=(h,a)=>{const w=clsOf(h,a),s=susp(h,a);return`<button class="cbar ${s||h.gs?'ng':''}" data-a="rule"><b>${s?`出走停止中　あと半月${h.sus-a}回`:h.gs?'ゲート再審査中':CLN[w]}</b><span>${s?'調教は可':h.gs?'ゲートの調教で合格':`収得賞金 ${yen(sgAll(h))}円`}</span><i>？</i></button>`};
+const ruleHtml=(h,a)=>`<h2>出走のきまり</h2><p class="note">いま：${CLN[clsOf(h,a)]}　収得賞金 ${yen(sgAll(h))}円　決定賞金 ${yen(decOf(h,a))}円</p><div class="rl"><p><b>クラス</b>収得賞金は1着（重賞は2着まで）で増えます。500万円までが1勝、1000万円までが2勝、1600万円までが3勝クラス、その上がオープンです。3歳5月までは1勝クラスの上がオープンになります。</p><p><b>条件戦</b>前走で好走した馬と、間隔をあけた馬が優先です。ほかは抽選で、除外されると次は優先されます。1つ上のクラスへの格上挑戦は「すべて」に出ます。</p><p><b>重賞・G1</b>決定賞金の多い順です。目安に届かなければ抽選、半分に満たなければ出られません。前哨戦で好走すると、優先出走権がつきます。G1は未勝利では出られません。</p><p><b>出走停止</b>大きく離されたとき（タイムオーバー）と、3歳の未勝利馬が3走続けて9着以下のときです。ゲートを嫌がった馬は、ゲートの調教で再審査に合格するまで出られません。</p></div><button class="go" style="width:100%;margin-top:10px" data-a="close">閉じる</button>`;
 /* ===== オンライン版のレース：出走表づくりは進行役の端末だけが行う ===== */
 const PC=['#d3222a','#2157b5','#e0a400','#1f8a4c','#f28321','#e0609a','#6b3fa0','#0f8f9c']; // 馬主の色
 const BIGS=[{20:'皐月賞',22:'日本ダービー',32:'菊花賞',36:'有馬記念',43:'大阪杯',57:'天皇賞（秋）',60:'有馬記念',71:'宝塚記念'}, // 大一番（開始から数えた半月の番号）
@@ -477,20 +537,18 @@ const r3=v=>+(+v).toFixed(3);
 function raceOf(a,key){
  const p=String(key).split(':'),y=yOf(a);
  if(p[0]==='G'){const q=RACES.find(x=>x[2]===p[1]&&x[1]===y);if(!q)return null;const[ag,,n,g,d,f,v,sf]=q;return{a,key,ag,n,g,d,c:course(v,sf,d),f,lb:GN[g],pz:PRIZE[g]}}
- const deb=p[1]==='N',w=clamp(+p[1]||0,0,4),k=clamp(+p[2]||0,0,2),m=MEET[Math.floor(y/2)],v=m[(a+k)%m.length],sf=k===2?'ダ':'芝',ds=CS[v][sf].flatMap(x=>x.ds).filter(d=>k===2?d<=2100:k?d>=1800&&d<=(w?2600:2000):d<=1600).sort((p,q)=>p-q),d=ds[(a*3+(a>>2))%ds.length];
- return{a,key:`C:${deb?'N':w}:${k}`,n:deb?'新馬戦':w>3?'オープン特別':w?w+'勝クラス':'未勝利戦',g:w>3?2:w?1:0,lb:deb?'新馬':w?COND[w][0]:'未勝利',lv:COND[w][1]+CUP[w],pz:COND[w][2],d,c:course(v,sf,d),f:0}}
-/* 出走条件。新馬・未勝利 → 1勝クラス（旧500万下）→ 2勝 → 3勝 → オープンと勝ち上がる。
-   重賞は1勝以上、3歳限定のG1は2勝以上、古馬も出るG1は3勝以上。返り値は足りない条件（空なら出られる） */
-const cls=(w,nr,a)=>w?Math.min(w,4):S.mode===0&&!nr&&a<30?'N':0; // 新馬戦はデビュー戦だけ、3歳3月まで
-const lack=(r,w,g1,nr)=>{if(r.key[0]==='C')return S.mode===0&&!w&&r.a>=DEAD?'締め切り':r.key.split(':')[1]===String(cls(w,nr,r.a))?'':'クラス違い';if(r.g===6)return g1?'':'G1勝ちが必要';const n=r.g<5?1:+r.ag===3||+r.ag===2?2:3;return w>=n?'':`${n}勝が必要`};
-const lackH=(r,h)=>lack(r,h.win,h.g1.length,h.rec.length);
+ const w=p[1]==='N'?'N':clamp(+p[1]||0,0,4)|0,k=clamp(+p[2]||0,0,3)|0;return{...condOf(a,w,k,CUP[w==='N'?0:w]),key:`C:${w}:${k}`}}
+/* 出走条件は rules.js。進行役は、申し込みが最低限の決まりに合うかだけを確かめる */
+const lack=(r,w,g1)=>r.key[0]==='C'?S.mode===0&&!w&&r.a>=DEAD:r.g===6?!g1:!w;
+const lackH=(r,h)=>gate(r,h,abs()).why;
+const judge=(r,h)=>{const g=gate(r,h,abs()),x=r.a===abs()&&isLost(r,h);return{...r,ok:!!g.ok&&!x,p:g.p,why:x?'除外':g.why,t:x?'抽選で除外':g.t}};
 function races(a){ // その時期に出られるレース
- const h=G.h,ag=ageOf(a),y=yOf(a),bg=BIGS[S.mode][a-G.b-12];if(bg){const r=raceOf(a,'G:'+bg),why=lackH(r,h);return[{...r,big:1,ok:!why,why}]}
- const out=[0,1,2].map(k=>({...raceOf(a,`C:${cls(h.win,h.rec.length,a)}:${k}`),ok:1})).filter(r=>!lackH(r,h));
- for(const[p,ry,n,g,,f]of RACES)if(ry===y&&(p==='3+'?ag>=3:p==='4'?ag>=4:+p===ag)&&!(f&&h.sex==='牡')){const r=raceOf(a,'G:'+n),why=lackH(r,h);out.push({...r,ok:!why,why})}
- return out.sort((p,q)=>q.g-p.g)}
+ const h=G.h,ag=ageOf(a),y=yOf(a),bg=BIGS[S.mode][a-G.b-12];if(bg)return[{...judge(raceOf(a,'G:'+bg),h),big:1}];
+ const out=condKeys(h,a).map(([w,k,up])=>({...judge(raceOf(a,`C:${w}:${k}`),h),up})).filter(r=>r.why!=='締め切り'&&r.why!=='クラス違い');
+ for(const[p,ry,n,g,,f]of RACES)if(ry===y&&(p==='3+'?ag>=3:p==='4'?ag>=4:+p===ag)&&!(f&&h.sex==='牡'))out.push(judge(raceOf(a,'G:'+n),h));
+ return out.sort((p,q)=>q.g-p.g||(p.up||0)-(q.up||0))}
 const ups=()=>{const o=[],a=abs(),h=G.h,T=eff(h)[1],end=Math.min(a+24,G.b+12+TURNS-1);let c=0;
- for(let i=a;i<=end;i++)for(const r of races(i)){const fit=need(r.d)<=T+8&&h.ap[r.c.sf==='芝'?'t':'d']>=52;
+ for(let i=a;i<=end;i++)for(const r of races(i)){if(r.up&&G.rf!==2)continue;const fit=need(r.d)<=T+8&&h.ap[r.c.sf==='芝'?'t':'d']>=52;
   if(G.rf===1){if(r.g>=5)o.push(r)}else if(G.rf===2){if(i===a||r.g>=3)o.push(r)}else if(r.big||i===a&&(r.g<3||r.g>=5||r.ok&&fit)){if(i===a||c<8)o.push(r),c+=i>a}else if(r.g>=3&&r.ok&&fit&&c<8&&i<a+9){c++;o.push(r)}}
  const nb=nextBig(a-G.b-12),bn=nb!==undefined&&raceOf(G.b+12+nb,'G:'+BIGS[S.mode][nb]);
  if(bn&&lackH(bn,h))o.sort((p,q)=>(q.a===a&&q.key[0]==='C')-(p.a===a&&p.key[0]==='C')); // 大一番の条件に足りない間は、条件戦を先に見せる
@@ -881,7 +939,7 @@ function applyPlan(q){ // 予定の調教をまとめて行う
  const k=G.hi,lv=G.lv,L=G.plan,res=[],ev=[],ck=[],b4={};
  for(const s of L)b4[s.o]??=eff(horseAt(s.o).h);
  for(const s of L){sel(s.o);const r=reveal(s.pt);if(r)ev.push(r);if(G.inj)continue;G.lv=s.l;const m=MENU[s.i],o=train(s.i,m.g?q:1,s.l);if(s.i<5){addCk(s.i,q);ck.push(G.ck[0])}
-  if(o.brk)ev.push(`<p class="ev">限界突破！ ${o.brk}の素質が上がった</p>`);if(o.learn)ev.push(`<p class="ev">特技「${o.learn.sk}」を習得！</p>`);if(o.hurt)ev.push(`<p class="ev bad">${esc(G.h.n)}：${o.hurt}</p>`)}
+  if(o.brk)ev.push(`<p class="ev">限界突破！ ${o.brk}の素質が上がった</p>`);if(o.learn)ev.push(`<p class="ev">特技「${o.learn.sk}」を習得！</p>`);if(o.gs)ev.push(`<p class="ev">${esc(G.h.n)}：ゲート再審査に合格！</p>`);if(o.hurt)ev.push(`<p class="ev bad">${esc(G.h.n)}：${o.hurt}</p>`)}
  for(const o in b4){const h=horseAt(+o),a=eff(h.h);res.push({n:h.h.n,fat:h.fat,cond:h.cond,P:h.h.P,b:b4[o],a})}
  sel(k);G.lv=lv;G.act=0;G.plan=[];
  const up=res.map(r=>{const u=AB.slice(0,4).map((n,i)=>r.a[i]-r.b[i]>.04?`${n} +${(r.a[i]-r.b[i]).toFixed(1)}`:'').filter(Boolean);return(res.length>1?r.n+'は':'')+(u.join('、')||'リフレッシュ')}).join('。');
@@ -1071,7 +1129,7 @@ function hostTick(){
   if(ch)commit()}finally{ht=0}}
 function closeTurn(H){
  const a=G2A(S.t),bg=BIGS[S.mode][S.t],by=new Map(),now=Date.now();
- for(const pid in S.pl){const e=H.get(pid)?.en;if(!e||e.t!==S.t)continue;const x=cleanX(e.x),k=str(e.k,40);if((S.pl[pid].runs[x.id+'@'+yr(S.t)]||0)>=RUNMAX||S.pl[pid].over||(bg&&k!=='G:'+bg)||!raceOf(a,k)||lack(raceOf(a,k),x.w,x.g1,x.nr))continue;if(!by.has(k))by.set(k,[]);by.get(k).push({pid,x,mo:num(H.get(pid).mo,0,1e9,0)})}
+ for(const pid in S.pl){const e=H.get(pid)?.en;if(!e||e.t!==S.t)continue;const x=cleanX(e.x),k=str(e.k,40);if((S.pl[pid].runs[x.id+'@'+yr(S.t)]||0)>=RUNMAX||S.pl[pid].over||(bg&&k!=='G:'+bg)||!raceOf(a,k)||lack(raceOf(a,k),x.w,x.g1))continue;if(!by.has(k))by.set(k,[]);by.get(k).push({pid,x,mo:num(H.get(pid).mo,0,1e9,0)})}
  if(bg&&!by.size)by.set('G:'+bg,[]);
  S.races=S.races.filter(r=>r.t>=S.t-3);let i=0;
  for(const[k,es]of by){const r=raceOf(a,k);r.big=bg?1:0;const rr=makeRace(`t${S.t}-${i++}`,S.t,r,es,lvUp(r,S.t));rr.dl0=now;rr.dl=now+(bg?45000:30000);S.races.push(rr);for(const e of es){const q=e.x.id+'@'+yr(S.t);S.pl[e.pid].runs[q]=(S.pl[e.pid].runs[q]||0)+1}}
@@ -1097,7 +1155,7 @@ const slot=(h,fat=10)=>({h,fat,cond:3,inj:0,bad:0,did:[],raced:0});
 function begin(){ // 1月前半から
  G.b=A0[S.mode]-12;G.t=G.b;G.over=0;G.act=3;G.lv=1;G.money=1500;G.bet={n:0,hit:0,buy:0,ret:0};G.jk={};G.kn={};G.ck=[];G.rf=0;G.rd=0;G.en=null;G.hi=0;G.plan=[];Object.assign(G,G.hs[0]);G.log=S.mode?'開幕です。半月ぶんの調教を3本選んでください。':'入厩しました。調教を3本選び、レースの画面で新馬戦に登録しましょう。';G.scr='home';V.home=0;autoEn();save();draw();tone(784,0,.3,.07);tone(1047,.15,.5,.07)}
 const runs=(h,t=Y())=>h.rec.filter(x=>yr(x.a-12-G.b)===yr(t)).length; // その年の出走数
-function autoEn(){G.en=null;const bg=BIGS[S.mode][Y()];if(!bg)return;const i=G.hs.map((x,i)=>[i,(i===G.hi?G:x)]).filter(([,x])=>!x.inj&&runs(x.h)<RUNMAX&&!lackH(raceOf(abs(),'G:'+bg),x.h)).sort((a,b)=>fitS(b[1],bg)-fitS(a[1],bg))[0];if(i){G.en='G:'+bg;G.eh=i[0]}}
+function autoEn(){G.en=null;const bg=BIGS[S.mode][Y()];if(!bg)return;const br=raceOf(abs(),'G:'+bg);const i=G.hs.map((x,i)=>[i,(i===G.hi?G:x)]).filter(([,x])=>!x.inj&&runs(x.h)<RUNMAX&&!lackH(raceOf(abs(),'G:'+bg),x.h)).sort((a,b)=>fitS(b[1],bg)-fitS(a[1],bg)).find(([,x])=>{if(drawn(br,x.h))return 1;lose(br,x.h);G.log=`${bg}は抽選で除外されました。`;return 0});if(i){G.en='G:'+bg;G.eh=i[0]}}
 const fitS=(x,bg)=>{const r=raceOf(abs(),'G:'+bg),e=eff(x.h);return power({S:e[0],T:e[1],A:e[2],G:e[3],sp:clamp((70-x.h.ap.t)*.009,0,.4)},r)-Math.max(0,x.fat-35)*.12};
 function endTurn(){ // 半月を終える（全頭）
  const k=G.hi;G.hs.forEach((_,i)=>{sel(i);
@@ -1130,17 +1188,17 @@ function play(rr){ // 全員に同じ結果が流れる
 const focus=f=>f.find(x=>x.me)||[...f].filter(x=>x.pid).sort((a,b)=>a.pop-b.pop)[0]||f.find(x=>x.pop===1); // 観戦中に追いかける馬
 let RES=null;
 function result(race,o){
- const me=o.find(x=>x.me),p=o.indexOf(me)+1,tb=race.big?PTS.big:PTS[race.g]||PTS[0];let pr=0,cutj=0,why='',inj=0,bt=null,pt=0;
+ const me=o.find(x=>x.me),p=o.indexOf(me)+1,tb=race.big?PTS.big:PTS[race.g]||PTS[0];let pr=0,cutj=0,why='',inj=0,bt=null,pt=0,pen='';
  const sp=spent(E),fe=fee(E);G.money=Math.max(0,G.money-sp-fe);
  if(me){const i0=G.hs.findIndex((x,i)=>(i===G.hi?G.h:x.h).id===me.hid);sel(i0);const h=G.h,J=E.j;pr=Math.round(race.pz*([1,.4,.25,.15,.1][p-1]||0));cutj=Math.round(pr*.05);pt=tb[p-1]||0;
   h.prize+=pr;G.money+=pr-cutj;h.bond[J]=clamp((h.bond[J]||0)+(p===1?11:p<=3?7:p>8?-2:4),-10,34);const jr=G.jk[J]??=[0,0];jr[0]++;jr[1]+=p===1;h.rec.push({a:race.a,n:race.n,g:race.g,d:race.d,p,s:STY[me.style],v:race.c.v,sf:race.c.sf,j:me.jn,o:me.odds,lb:race.lb,pop:me.pop});
   if(p===1){h.win++;if(race.g>=5)h.g1.push(race.n)}
-  h.P.forEach((q,i)=>{if(i<4)h.C[i]+=(q-h.C[i])*.07});G.fat=Math.min(100,G.fat+(has(h,'タフネス')?32:42));G.log=p===1?`${race.n}を勝ちました！`:`${race.n}は${p}着でした。`;G.bad=0;G.raced=1;inj=hurt();
+  h.P.forEach((q,i)=>{if(i<4)h.C[i]+=(q-h.C[i])*.07});G.fat=Math.min(100,G.fat+(has(h,'タフネス')?32:42));G.log=p===1?`${race.n}を勝ちました！`:`${race.n}は${p}着でした。`;G.bad=0;G.raced=1;inj=hurt();pen=penal(h,race,p,me.fin-o[0].fin);
   const dist=need(race.d)-me.T;
   why=p===1?(race.g>=5?'G1制覇です。歴史に名を刻みました。':'次は一段上のレースも狙えます。'):me.kak?'道中で掛かって脚を使いました。性格に合う作戦か、相性の良い騎手で防げます。':me.bt>.3?'直線で前が壁になりました。外を回せば進路は確保できます。':me.sp>.18?`${sfn(race.c)}が合っていないようです。`:dist>6?`スタミナが距離に足りていません。${reach(me.T)}m前後までが得意です。`:p<=3?'勝ち馬とは紙一重。調子を上げて再挑戦しましょう。':me.S<o[0].S-6?'スピードの差が出ました。坂路で鍛えましょう。':'展開が向きませんでした。作戦を変えるのも手です。';
   if(p===1)[[659,0],[784,.12],[988,.24],[1319,.36]].forEach(([q,a])=>tone(q,a,.5,.09))}
  bt=settle(E,o);if(bt){G.money+=bt.ret;const T=G.bet;T.n++;T.hit+=bt.ret>0;T.buy+=bt.buy;T.ret+=bt.ret;E.b.list=[]}
- RES={bt,race,o:o.map(x=>({n:x.n,no:x.no,cap:x.cap,fin:x.fin,me:x.me,oc:x.oc,on:x.on,coat:x.coat,st:STY[x.style],pop:x.pop,jn:x.jn,odds:x.odds,o0:x.o0})),pay:payout(o),cutj,p,pr,pt,why,inj};V.result=0;delete PG.res;
+ RES={bt,pen,race,o:o.map(x=>({n:x.n,no:x.no,cap:x.cap,fin:x.fin,me:x.me,oc:x.oc,on:x.on,coat:x.coat,st:STY[x.style],pop:x.pop,jn:x.jn,odds:x.odds,o0:x.o0})),pay:payout(o),cutj,p,pr,pt,why,inj};V.result=0;delete PG.res;
  G.ack=PLAY;PLAY='';endTurn();if(me)G.log=p===1?`${race.n}を勝ちました！`:`${race.n}は${p}着でした。`;G.scr='result';save();syncP();draw()}
 
 /* ===== 併せ馬：申し込み制。終わると4能力のうち1つだけ、互いに見える ===== */
@@ -1218,7 +1276,7 @@ const S1={
   const log=`<p class="log ${G.bad?'bad':''}" id="log">${en?`【${en.n}に${esc(G.hs.length>1?(G.eh===G.hi?h:G.hs[G.eh].h).n+'で':'')}登録中】`:''}${esc(G.log)}</p>`;let body;
   if(t===0)body=hz+(G.inj?`<h2>療養中（あと${G.inj}回）</h2><canvas data-g="8" class="big"></canvas>${go2}${log}`:`${slots}${segs('l',LV,G.lv)}<div class="tr">${MENU.map((m,i)=>`<button class="${i===rc&&!off&&!full?'rec':''}" data-a="t${i}" ${off?'disabled':''}><canvas data-g="${i}"></canvas><span class="lb">${m.n}<small>${m.d}</small></span>${m.sk?`<i class="ex"><u style="width:${Math.min(1,(h.sk[i]||0)/SKN)*100}%"></u></i>`:''}</button>`).join('')}</div>${go2}${log}`);
   else if(t===1)body=hz+`${AB.slice(0,4).map((n,i)=>`<div class="st"><span>${n}</span><i><s style="width:${h.P[i]}%"></s><u style="width:${h.C[i]}%"></u></i><span class="n">${Math.round(e[i])}</span>${gr(h.P[i])}</div>`).join('')}<div class="tags"><span class="tag">〜${reach(e[1])}m</span><span class="tag">芝 ${gr(h.ap.t)}</span><span class="tag">ダート ${gr(h.ap.d)}</span><span class="tag">${TMP[h.tmp].n}</span><span class="tag">${STY[h.style]}が得意</span></div><h2>特技</h2>${pager('sk',MENU.map((m,i)=>m.sk?`<div class="sk ${(h.sk[i]||0)>=SKN?'on':''}"><b>${m.sk}</b><span>${m.st}</span><i><u style="width:${Math.min(1,(h.sk[i]||0)/SKN)*100}%"></u></i></div>`:'').filter(Boolean))}`;
-  else body=(S.mode===0&&!h.win?`<div class="nxb dl"><span>${h.rec.length?'未勝利戦を勝とう':'まずは新馬戦へ'}<br><b>3歳8月までに1勝</b></span><span style="text-align:right">あと半月${Math.max(0,DEAD-a)}回<br>勝てないと引退</span></div>`:bn?`<div class="nxb"><span>${nb===Y()?'今回が大一番':`次の大一番　${ageWhen(bn.a)}`}<br><b>${bn.n}</b></span><span style="text-align:right">${bn.c.v}${sfn(bn.c)}${bn.d}m${need(bn.d)>e[1]+6?' 長め':''}<br>${lackH(bn,h)?`条件 ${lackH(bn,h)}`:'出走資格あり'}</span></div>`:'')+hz+segs('q',['合うレース','G1だけ','すべて'],G.rf||0)+pager('race'+(G.rf||0),ups().map(r=>{const now=r.a===a,on=now&&G.en===r.key&&G.eh===G.hi,keep=!r.big&&G.hs.length===1?Object.entries(BIGS[S.mode]).filter(([k,n])=>+k>=Y()&&yr(+k)===yr(Y())&&!lackH(raceOf(G.b+12+ +k,'G:'+n),h)).length:0,full=runs(h)+keep>=RUNMAX;return`<div class="race"><span class="gd ${r.g===6?'W':r.g>2?GN[r.g]:''}">${r.lb}</span><span><b>${r.n}</b><small>${now?'今回':when(r.a)}　${r.c.v}${sfn(r.c)}${r.d}m${need(r.d)>e[1]+6?' 長め':''}<br>1着${yen(r.pz)}円${S.mode?`・${(r.big?PTS.big:PTS[r.g]||PTS[0])[0]}点`:''}</small></span>${now&&r.ok&&!G.inj&&!full?`<button class="${on?'can':''}" data-en="${esc(r.key)}" ${G.rd?'disabled':''}>${on?'取り消す':'登録'}</button>`:`<button disabled>${now?(G.inj?'療養中':full?(keep?'大一番へ温存':`年${RUNMAX}走まで`):r.why):r.ok?'予定':r.why}</button>`}</div>`}),'この条件のレースはありません。');
+  else body=(S.mode===0&&!h.win?`<div class="nxb dl"><span>${h.rec.length?'未勝利戦を勝とう':'まずは新馬戦へ'}<br><b>3歳8月までに1勝</b></span><span style="text-align:right">あと半月${Math.max(0,DEAD-a)}回<br>勝てないと引退</span></div>`:bn?`<div class="nxb"><span>${nb===Y()?'今回が大一番':`次の大一番　${ageWhen(bn.a)}`}<br><b>${bn.n}</b></span><span style="text-align:right">${bn.c.v}${sfn(bn.c)}${bn.d}m${need(bn.d)>e[1]+6?' 長め':''}<br>${lackH(bn,h)?`いまは${lackH(bn,h)}`:gate(bn,h,a).t||'出走資格あり'}</span></div>`:'')+hz+clsBar(h,a)+segs('q',['合うレース','G1だけ','すべて'],G.rf||0)+pager('race'+(G.rf||0),ups().map(r=>{const now=r.a===a,on=now&&G.en===r.key&&G.eh===G.hi,keep=!r.big&&G.hs.length===1?Object.entries(BIGS[S.mode]).filter(([k,n])=>+k>=Y()&&yr(+k)===yr(Y())&&!lackH(raceOf(G.b+12+ +k,'G:'+n),h)).length:0,full=runs(h)+keep>=RUNMAX;return`<div class="race"><span class="gd ${r.g===6?'W':r.g>2?GN[r.g]:''}">${r.lb}</span><span><b>${r.n}</b><small>${now?'今回':when(r.a)}　${agL(r)}　${r.c.v}${sfn(r.c)}${r.d}m${need(r.d)>e[1]+6?' 長め':''}<br>1着${yen(r.pz)}円${S.mode?`・${(r.big?PTS.big:PTS[r.g]||PTS[0])[0]}点`:''}${r.up?'　格上挑戦':''}${r.t?`　<span class="pr ${r.p>=1?'y':''}">${r.t}</span>`:''}</small></span>${now&&r.ok&&!G.inj&&!full?`<button class="${on?'can':''}" data-en="${esc(r.key)}" ${G.rd?'disabled':''}>${on?'取り消す':r.p<1?'申込':'登録'}</button>`:`<button disabled>${now?(G.inj?'療養中':full?(keep?'大一番へ温存':`年${RUNMAX}走まで`):r.why):r.ok?'予定':r.why}</button>`}</div>`}),'この条件のレースはありません。');
   if(G.over)body=`<h2>観戦中</h2><p>${esc(h.n)}は引退しました。大一番では馬券を買って参加でき、馬券王をねらえます。</p>${bn?`<div class="nxb"><span>次の大一番<br><b>${bn.n}</b></span><span>${ageWhen(bn.a)}</span></div>`:''}${isHost()&&!S.local?'<p class="note">部屋主なので、最後まで画面を開いたままにしてください。</p>':''}<button class="alt" data-a="n3">みんなの順位を見る</button>`;
   return top+pane(body,'t'+t+(hz?' mh':''))+nav(t)},
  owners(){const t=V.owners,H=here(),R=rank();let body;
@@ -1233,7 +1291,7 @@ const S1={
   :t===2?pager('jk',Object.entries(G.jk).sort((a,b)=>b[1][0]-a[1][0]).filter(([i])=>JK[i]).map(([i,b])=>`<div class="race"><span class="gd">${JK[i].sk}</span><span><b>${JK[i].n}</b><small>${esc(h.n)}との相性 ${amark(aff(JK[i],h,h.style))}</small></span><b class="n" style="font-size:18px">${+b[0]}戦${+b[1]}勝</b></div>`),'依頼した騎手がここに並びます。')
   :`<h2>${MN[S.mode]}</h2><p class="note">${S.local?'練習も途中で閉じて、「つづきに戻る」で続けられます。':'途中で画面を閉じても、同じ端末で開き直せば「つづきに戻る」で戻れます。部屋主の画面が閉じている間は進行が止まります。'}</p>${isHost()&&!S.local&&S.stage!=='end'?'<button class="alt" data-a="pause">一時停止する（全員の時間を止める）</button>':''}<button class="alt" data-a="askleave">部屋を出る</button>`)+nav(4)},
  entry(){const{r,f}=E,h=G.h,me=f.find(x=>x.me),c=r.c,j=E.me?JK[E.j]:null,ap=h.ap[c.sf==='芝'?'t':'d'],ids=E.me?[0,1,2,3,4]:[0,2,4],t=ids[V.entry]??0,nk=f.filter(x=>!x.me&&x.style===0).length;let body;
-  if(t===0)body=`<div class="tags"><span class="tag hot">${r.big?'大一番 ':''}${r.lb}</span><span class="tag">${c.v}</span><span class="tag">${sfn(c)}${r.d}m ${c.io==='直線'?'直線':c.dir+c.io}</span><span class="tag ${r.wet>1?'warn':''}">馬場 ${WET[r.wet]}</span><span class="tag">${f.length}頭</span></div><canvas id="ov"></canvas><p>${c.tag}</p><p class="note">直線${c.str}m${c.io==='直線'?'　コーナーなし':`　一周${c.lap}m`}${c.sl?`　赤は高さ${c.sl[2]}mの坂`:'　直線に坂なし'}</p>${E.me?kv([[sfn(c)+'適性',grade(ap)[0]],['距離',need(r.d)>me.b.T+6?'長い':'合う'],['調子',CONDS[G.cond-1]]]):`<p class="jd">${lackH(r,h)?`出走条件（${lackH(r,h)}）を満たしていないため、`:''}今回は出走しません。馬券を買って観戦できます。</p>`}`;
+  if(t===0)body=`<div class="tags"><span class="tag hot">${r.big?'大一番 ':''}${r.lb}</span><span class="tag">${c.v}</span><span class="tag">${sfn(c)}${r.d}m ${c.io==='直線'?'直線':c.dir+c.io}</span><span class="tag ${r.wet>1?'warn':''}">馬場 ${WET[r.wet]}</span><span class="tag">${f.length}頭</span></div><canvas id="ov"></canvas><p>${c.tag}</p><p class="note">直線${c.str}m${c.io==='直線'?'　コーナーなし':`　一周${c.lap}m`}${c.sl?`　赤は高さ${c.sl[2]}mの坂`:'　直線に坂なし'}</p>${E.me?kv([[sfn(c)+'適性',grade(ap)[0]],['距離',need(r.d)>me.b.T+6?'長い':'合う'],['調子',CONDS[G.cond-1]]]):`<p class="jd">${isLost(r,h)?'抽選で除外されたため、':lackH(r,h)?`${lackH(r,h)}のため、`:''}今回は出走しません。馬券を買って観戦できます。</p>`}`;
   else if(t===1){const a=aff(j,h,me.style),b=G.jk[E.j],who=z=>{const x=f[z.no-1];return x.pid?`${esc(x.on)}さん`:`${x.pop}番人気に騎乗`};const cell=i=>{const q=JK[i],z=E.busy.get(i),ok=can(E,i);return`<button class="${i===E.want?'on':''}" data-a="j${i}" ${ok?'':'disabled'}><b>${q.n}</b><span>腕${q.sk}　相性${amark(aff(q,h,me.style))}</span><em class="${z?'tk':''}">${ok?q.fee?yen(q.fee)+'円':'無料':z?who(z):h.win<(q.req||0)?`${q.req}勝馬から`:'資金不足'}</em></button>`},rows=[];for(let k=0;k<JORD.length;k+=3)rows.push(`<div class="jr">${JORD.slice(k,k+3).map(cell).join('')}</div>`);
    body=`<p class="note">騎手は早い者勝ちです。</p>`+pager('jky',rows)+`<div class="jd"><b>${j.n}</b>　${STY[j.st]}と「${TMP[j.like].n}」な馬が得意。${b?`あなたの馬で${b[0]}戦${b[1]}勝。`:'初めての依頼です。'}相性は${a>=72?'抜群':a>=54?'良い':a>=38?'ふつう':'いまひとつ'}で、乗り続けるほど良くなります。</div>`}
   else if(t===2)body=pager('fld',f.map(x=>{const u=x.odds/x.o0;return`<div class="res ${x.me?'me':''}"><b class="cap" style="background:${x.cap[0]};color:${x.cap[1]}">${x.no}</b><span class="g">${['◎','○','▲','△'][x.pop-1]||''}</span><span>${esc(x.n)}${x.on?` <small style="font-weight:900"><i class="pc" style="background:${x.oc};margin:0 3px 0 0"></i>${esc(x.on)}</small>`:''}<br><small class="note">${x.pid&&!x.me?'？':STY[x.style]}　${esc(x.jn)}　${x.pop}番人気</small></span><span style="text-align:right"><span class="n" style="font-size:20px">${x.odds.toFixed(1)}倍</span><br><small class="note">${u<.93?'<b style="color:var(--red)">↓</b>':u>1.07?'<b style="color:#2157b5">↑</b>':'→'} 前売り${x.o0.toFixed(1)}</small></span></div>`}));
@@ -1246,7 +1304,7 @@ const S1={
  bet:null,
  result(){const q=RES;if(!q){G.scr='home';return S1.home()}const w=q.o[0],t=V.result,mv=q.o[q.p-1],nm=esc(G.h.n);
   return`<div class="hero"><h1>${q.p===1?`${esc(mv.n)}、${esc(q.race.n)}を制す`:q.p&&q.p<=5?`${esc(mv.n)}、${q.p}着入賞`:`${esc(w.n)}が勝利`}</h1><p>${q.race.lb}　${q.race.c.v}${sfn(q.race.c)}${q.race.d}m　${WET[q.race.wet]}　${tm(w.fin)}</p></div>`+tabs('result',[q.p?'講評':'勝ち馬','着順','払戻金',...(q.bt?['自分の馬券']:[])])+pane(
-  t===0?`<div class="view fv"><canvas id="cv"></canvas></div>${q.p?kv([['獲得賞金',yen(q.pr)],S.mode?['ポイント',q.pt+'点']:['通算',`${G.h.rec.length}戦${G.h.win}勝`],['人気',mv.pop+'番']]):`<p>${w.on?`${esc(w.on)}さんの${esc(w.n)}が勝ちました。`:`勝ったのは${esc(w.n)}（${w.pop}番人気）。`}${q.o.map((x,i)=>x.on?`${esc(x.on)}さんの${esc(x.n)}は${i+1}着。`:'').join('')}</p>`}${q.bt?`<p class="bh ${q.bt.ret?'w':''}">${q.bt.ret?`馬券的中！ <b class="n">${yen(q.bt.ret)}円</b>`:'馬券ははずれ'}<small>購入${yen(q.bt.buy)}円　収支${plus(q.bt.ret-q.bt.buy)}</small></p>`:''}${q.p?`<p>${q.why}</p>${q.inj?'<p style="color:var(--red);font-weight:900">レース後に脚を痛めました。</p>':''}<p class="note">${esc(mv.jn)}騎手が騎乗。${q.cutj?`進上金${yen(q.cutj)}円を支払いました。`:''}</p>`:''}`
+  t===0?`<div class="view fv"><canvas id="cv"></canvas></div>${q.p?kv([['獲得賞金',yen(q.pr)],S.mode?['ポイント',q.pt+'点']:['通算',`${G.h.rec.length}戦${G.h.win}勝`],['人気',mv.pop+'番']]):`<p>${w.on?`${esc(w.on)}さんの${esc(w.n)}が勝ちました。`:`勝ったのは${esc(w.n)}（${w.pop}番人気）。`}${q.o.map((x,i)=>x.on?`${esc(x.on)}さんの${esc(x.n)}は${i+1}着。`:'').join('')}</p>`}${q.bt?`<p class="bh ${q.bt.ret?'w':''}">${q.bt.ret?`馬券的中！ <b class="n">${yen(q.bt.ret)}円</b>`:'馬券ははずれ'}<small>購入${yen(q.bt.buy)}円　収支${plus(q.bt.ret-q.bt.buy)}</small></p>`:''}${q.p?`<p>${q.why}</p>${q.inj?'<p style="color:var(--red);font-weight:900">レース後に脚を痛めました。</p>':''}${q.pen?`<p class="pen">${q.pen}</p>`:''}<p class="note">${esc(mv.jn)}騎手が騎乗。${q.cutj?`進上金${yen(q.cutj)}円を支払いました。`:''}</p>`:''}`
   :t===1?pager('res',q.o.map((x,i)=>`<div class="res ${x.me?'me':''}"><b class="n" style="font-size:20px">${i+1}</b><b class="cap" style="background:${x.cap[0]};color:${x.cap[1]}">${x.no}</b><span>${esc(x.n)}${x.on?` <small style="font-weight:900"><i class="pc" style="background:${x.oc};margin:0 3px 0 0"></i>${esc(x.on)}</small>`:''}<br><small class="note">${x.st}　${esc(x.jn)}</small></span><span style="text-align:right">${i?mar(x.fin-q.o[i-1].fin):tm(x.fin)}<br><small class="note">${x.odds.toFixed(1)}倍 ${x.pop}番人気</small></span></div>`))
   :t===3&&q.bt?`<p class="sum">購入 <b class="n">${yen(q.bt.buy)}円</b>　払戻 <b class="n">${yen(q.bt.ret)}円</b></p>`+pager('mybt',q.bt.rows.map(x=>`<div class="tk1 ${x.r?'w':''}"><b>${BT[x.t]}</b><span>${x.l}<small>${x.n}点 × ${yen(x.u)}円</small></span><b class="n">${x.r?'+'+yen(x.r)+'円':'はずれ'}</b></div>`))
   :`${q.pay.map(([k,v])=>`<div class="pay"><b>${k}</b><div>${v.map(([a,b])=>`<span><span class="n">${a}</span><span class="n">${b}</span></span>`).join('')}</div></div>`).join('')}<p class="note">100円あたり。</p>`)+`<div class="bar"><button class="go" data-a="home">${S.stage==='end'?'最終結果へ':'厩舎に戻る'}</button></div>`},
@@ -1309,7 +1367,7 @@ function readSave(g){ // 1人用のセーブから引退馬を読む（書き込
  g=mend(cl(g));let n=0;for(const x of g.hall||[])if(x.fin?.C&&!G.pool.some(p=>p.sid===x.id)){poolAdd(x.n,x.r,x.fin);Object.assign(G.pool.at(-1),{sid:x.id,win:num(/(\d+)勝/.exec(x.r)?.[1],0,50,1)|0,g1:(x.g1||[]).slice(0,9).map(v=>str(v,20))});n++}return n}
 let SOLOT=0;addEventListener('message',e=>{const f=$('#solo iframe');if(!f||e.source!==f.contentWindow)return;if(e.data?.solo==='ready'){clearTimeout(SOLOT);document.querySelectorAll('#solo p,#solo button').forEach(x=>x.remove())}else if(e.data?.solo==='exit')ACT.soloend()});
 const ACT={
- close(){dlg.close()},
+ close(){dlg.close()},rule(){ask(ruleHtml(G.h,abs()))},
  solo(){ // 1人用のダービースタジアム（同じ中身の solo.html）を、この画面の中で開く
   if($('#solo'))return;cancelAnimationFrame(amb);const d=document.createElement('div');d.id='solo';d.innerHTML='<iframe src="solo.html#online" title="1人用のダービースタジアム"></iframe>';document.body.append(d);
   SOLOT=setTimeout(()=>{if($('#solo')&&!d.querySelector('button'))d.insertAdjacentHTML('beforeend','<p>1人用を開けませんでした。通信を確かめてください。</p><button class="go" data-a="soloend">戻る</button>')},9000)},
@@ -1351,7 +1409,7 @@ document.addEventListener('click',e=>{
  if(q&&!q.disabled){wake();const d=q.dataset;
   if(d.mk){dlg.close();const loc=d.mk[1]==='s';S=newS(+d.mk[0],loc);lobbyG();POff=0;syncP();hostTick();if(!loc)NET.sub(S.code);draw();return}
   if(d.room){if(!named())return;const r=roomsNow().find(x=>x.code===d.room);if(!r)return toast('この部屋は締め切られました');if(num(r.cnt,0,9)>=8)return toast('この部屋は満員です');NET.db.doc('rooms/'+r.code).get().then(s=>{if(!s.exists)return toast('部屋を開けませんでした。少し待ってもう一度押してください');S=cl(s.data());lobbyG();hostSeen=Date.now();NET.sub(r.code);syncP();draw()}).catch(()=>toast('部屋を開けませんでした'));return}
-  if(d.en){if(G.en===d.en&&G.eh===G.hi)G.en=null;else{G.en=d.en;G.eh=G.hi}save();syncP();draw();return}
+  if(d.en){if(G.en===d.en&&G.eh===G.hi)G.en=null;else{const r=raceOf(abs(),d.en);if(!r||!drawn(r,G.h)){if(r&&gate(r,G.h).ok){lose(r,G.h);tone(220,0,.3,.07);G.log=`${r.n}は抽選で除外されました。`;toast(`${r.n}は抽選で除外されました`)}save();draw();return}if(gate(r,G.h).p<1)toast('抽選を通りました。出走できます');G.en=d.en;G.eh=G.hi}save();syncP();draw();return}
   if(d.aw!==undefined)return reqAwase(d.aw)}
  const b=e.target.closest?.('[data-a]');if(!b||b.disabled)return;wake();const a=b.dataset.a;if(ACT[a])return ACT[a]();
  const k=a[0],i=+a.slice(1);
