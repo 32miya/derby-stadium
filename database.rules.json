@@ -1,0 +1,42 @@
+{
+  "rules": {
+    "rooms": {
+      ".read": true,
+      ".indexOn": [
+        "createdAt"
+      ],
+      "$code": {
+        ".write": true,
+        ".validate": "$code.matches(/^[0-9]{4}$/)"
+      }
+    },
+    "derby": {
+      "$code": {
+        ".read": "$code.matches(/^[a-z0-9]{6}$/)",
+        "state": {
+          ".write": "$code.matches(/^[a-z0-9]{6}$/)",
+          "j": {
+            ".validate": "newData.isString() && newData.val().length < 200000"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "peers": {
+          "$id": {
+            ".write": "$code.matches(/^[a-z0-9]{6}$/) && $id.length < 20",
+            "j": {
+              ".validate": "newData.isString() && newData.val().length < 6000"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    }
+  }
+}
