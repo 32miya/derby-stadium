@@ -27,7 +27,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .nxb{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#8d1720;color:#fff;border-radius:10px;padding:7px 12px;font-weight:700;font-size:14px}.nxb b{font-size:16px}
 .cbar{display:grid;grid-template-columns:auto 1fr 26px;align-items:center;gap:8px;width:100%;min-height:40px;padding:4px 10px 4px 12px;border-radius:10px;background:#e4efe8;color:var(--ink);text-align:left;font-size:14px}.cbar b{font-size:16px}.cbar span{text-align:right;font-weight:700}.cbar i{font-style:normal;font-weight:900;width:24px;height:24px;line-height:24px;border-radius:50%;background:var(--deep);color:#fff;text-align:center}.cbar.ng{background:#8d1720;color:#fff}.cbar.ng i{background:#fff;color:#8d1720}.rl p{margin:8px 0;font-size:14px;line-height:1.55}.rl b{display:block;font-size:15px}.race .pr{font-weight:700;color:#8d1720}.race .pr.y{color:#1c6b3f}.pen{color:var(--red);font-weight:900;font-size:14px}
 .stg{display:grid;grid-template-columns:repeat(6,1fr);background:var(--deep);color:#8fb09f;font-size:13px;font-weight:700;text-align:center}.stg span{padding:7px 0;border-bottom:4px solid transparent}.stg .ok{color:#fff}.stg .on{color:#ffd34d;border-color:#ffd34d}
-.lrow{padding:7px 0}.hv.wv{flex:0 0 25%}.wv::before,.wv::after{display:none!important}@media(max-height:690px){.hv.wv{flex-basis:21%}.way button{padding:6px 11px!important;line-height:1.4!important}.way{gap:6px!important}}@media(max-height:645px){.hv.wv{flex-basis:18%}}.way{display:grid;gap:9px;margin-top:4px}.way button{text-align:left;border:2px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.5;color:var(--ink);background:#fff}.way b{display:block;font-size:17px}.way .on{border-color:var(--ink);background:var(--soft)}.kv b small{font-size:15px}
+.lrow{padding:7px 0}.hv.wv{flex:0 0 25%}.wv::before,.wv::after{display:none!important}@media(max-height:690px){.hv.wv{flex-basis:21%}.way button{padding:6px 11px!important;line-height:1.4!important}.way{gap:6px!important}}@media(max-height:645px){.hv.wv{flex-basis:18%}}.hv.bye{flex-basis:40%!important}.way{display:grid;gap:9px;margin-top:4px}.way button{text-align:left;border:2px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.5;color:var(--ink);background:#fff}.way b{display:block;font-size:17px}.way .on{border-color:var(--ink);background:var(--soft)}.kv b small{font-size:15px}
 </style>
 </head>
 <body>
@@ -543,7 +543,7 @@ const txt=(c,t,x,y)=>{c.save();c.translate(x,y);c.scale(FL,1);c.fillText(t,0,0);
 function horse(c,x,y,k,ph,o,still){
  const[,co,ma]=COAT[o.coat],bob=still?0:Math.sin(ph*1+.6)*2.4,pit=still?0:Math.sin(ph+2)*.045;
  c.save();c.translate(x,y);c.scale(k,k);
- c.fillStyle='rgba(8,30,15,.28)';c.beginPath();c.ellipse(4,1,54,5,0,0,7);c.fill();
+ if(!o.ns){c.fillStyle='rgba(8,30,15,.28)';c.beginPath();c.ellipse(4,1,54,5,0,0,7);c.fill()}
  c.translate(0,bob);c.rotate(pit);c.lineCap='round';c.lineJoin='round';
  const leg=(hx,hy,p,hind,far)=>{
   let u,l;if(still){u=hind?-.06:.03;l=hind?-.02:0;if(hind){u=.12;l=-.16}}
@@ -1020,7 +1020,7 @@ const S={
   :t===1?pager('res',q.o.map((x,i)=>`<div class="res ${x.me?'me':''}"><b class="n" style="font-size:20px">${i+1}</b><b class="cap" style="background:${x.cap[0]};color:${x.cap[1]}">${x.no}</b><span>${esc(x.n)}<br><small class="note">${x.st}　${esc(x.jn)}</small></span><span style="text-align:right">${i?mar(x.fin-q.o[i-1].fin):tm(x.fin)}<br><small class="note">${x.odds.toFixed(1)}倍 ${x.pop}番人気</small></span></div>`))
   :t===3&&q.bt?`<p class="sum">購入 <b class="n">${yen(q.bt.buy)}円</b>　払戻 <b class="n">${yen(q.bt.ret)}円</b></p>`+pager('mybt',q.bt.rows.map(x=>`<div class="tk1 ${x.r?'w':''}"><b>${BT[x.t]}</b><span>${x.l}<small>${x.n}点 × ${yen(x.u)}円</small></span><b class="n">${x.r?'+'+yen(x.r)+'円':'はずれ'}</b></div>`))
   :`${q.pay.map(([k,v])=>`<div class="pay"><b>${k}</b><div>${v.map(([a,b])=>`<span><span class="n">${a}</span><span class="n">${b}</span></span>`).join('')}</div></div>`).join('')}<p class="note">100円あたり。愛馬の単勝は前売り${mv.o0.toFixed(1)}倍、確定${mv.odds.toFixed(1)}倍。</p>`)+`<div class="bar"><button class="go" data-a="home">厩舎に戻る</button></div>`}};
-for(const k of['grow','retire','news'])S[k]=()=>LIFE[k]();
+for(const k of['grow','retire','bye','news'])S[k]=()=>LIFE[k]();
 const recRow=x=>`<div class="race"><span class="gd ${x.g===6?'W':x.g>2?GN[x.g]:''}">${x.lb||GN[x.g]}</span><span><b>${x.n}</b><small>${ageOf(x.a)}歳${when(x.a)}　${x.v||''}${x.sf==='ダ'?'ダート':x.sf||''}${x.d}m　${x.s}${x.j?`<br>${esc(x.j)}　${+x.o.toFixed(1)}倍 ${+x.pop}番人気`:''}</small></span><b class="n" style="font-size:22px;${x.p===1?'color:var(--red)':''}">${x.p}着</b></div>`;
 const nav=i=>`<nav>${['調教','能力','レース','血統','記録'].map((n,j)=>`<button class="${i===j?'on':''}" data-a="n${j}">${n}</button>`).join('')}</nav>`;
 let E=null,cur='',busy=0,pos=0;
@@ -1106,9 +1106,9 @@ function wayScene(c,W,H,kind,e,h){
   for(let q=0;q<2;q++){const u=W*(.25+q*.4)+Math.sin(e*.9+q*2)*24*k,y=H*(.5+q*.08)+Math.cos(e*1.3+q)*10*k,f=Math.abs(Math.sin(e*9+q))*5*k;c.fillStyle=q?'#fff':'#ffd92e';c.beginPath();c.ellipse(u-f*.6,y,f*.7+1,4.5*k,-.5,0,7);c.ellipse(u+f*.6,y,f*.7+1,4.5*k,.5,0,7);c.fill()}}
  else if(kind==='乗馬'){ // 乗馬クラブの馬場。背筋を伸ばした乗り手と先生
   sky('#8fcbe9','#eef6f2');for(let i=0;i<8;i++)bush(c,i*W/7,H*.44,26*k*(.8+h1(i)*.5),'#5fae78','#3d8a57');
-  box(W*.06,H*.2,120*k,H*.32,'#fff');poly([[W*.06-10*k,H*.21],[W*.06+60*k,H*.06],[W*.06+130*k,H*.21]],'#2f7a52');sign(W*.06+60*k,H*.27,'乗馬クラブ','#2f7a52');
+  const bx=W-150*k;box(bx,H*.2,120*k,H*.32,'#fff');poly([[bx-10*k,H*.21],[bx+60*k,H*.06],[bx+130*k,H*.21]],'#2f7a52');sign(bx+60*k,H*.27,'乗馬クラブ','#2f7a52');
   box(0,H*.5,W,H*.5,'#dcc08f');c.fillStyle='#c9aa76';for(let j=0;j<50;j++)c.fillRect(h1(j)*W,H*(.56+h1(j+7)*.44),7*k,1.6*k);fence(H*.6,.9,'#fff');
-  const x=W*.45+Math.sin(e*.5)*W*.05,b=Math.sin(e*4)*1.6*k,q=k*1.05;for(const[u,f]of[[W*.88,'#d3222a'],[W*.98,'#2157b5']]){poly([[u-8*k,H*.86],[u,H*.7],[u+8*k,H*.86]],f)}
+  const x=W*.45+Math.sin(e*.5)*W*.05,b=Math.sin(e*4)*1.6*k,q=k*1.05;for(const[u,f]of[[W*.8,'#d3222a'],[W*.93,'#2157b5']]){poly([[u-8*k,H*.86],[u,H*.7],[u+8*k,H*.86]],f)}
   horse(c,x,Y+b*.5,q,0,{coat:co,hd:hd+4},true);c.save();c.translate(x,Y+b);c.scale(q,q);c.lineCap='round';
   c.strokeStyle='#3a2a20';c.lineWidth=1.8;c.beginPath();c.moveTo(80,-82+hd);c.quadraticCurveTo(52,-78,30,-94);c.stroke();c.fillStyle='#5a3423';c.beginPath();c.ellipse(0,-78,19,7,0,0,7);c.fill();
   c.strokeStyle='#f7f4ea';c.lineWidth=9;c.beginPath();c.moveTo(-1,-84);c.lineTo(14,-70);c.stroke();c.strokeStyle='#1b1512';c.lineWidth=7;c.beginPath();c.moveTo(14,-68);c.lineTo(9,-47);c.lineTo(16,-45);c.stroke();
@@ -1122,6 +1122,17 @@ function wayScene(c,W,H,kind,e,h){
   man(W*.8,H*1.0,k*.98,'#8c5a9a',-.6+Math.sin(e*3)*.2,1);man(W*.92,H*1.0,k*.74,'#e0a400',-.8+Math.sin(e*3+1)*.25,1);
   for(let q=0;q<2;q++){const a=(e*.3+q/2)%1;heart(c,W*.76+Math.sin(e*2+q*2)*6*k,H*.5-a*40*k,5*k,1-a)}
   for(let j=0;j<7;j++){const a=(e*.12+h1(j))%1;c.fillStyle='#e08a3c';c.beginPath();c.ellipse(W*(1-a*.5)-h1(j+4)*30*k,H*(.3+a*.6),4*k,2.2*k,e*2+j,0,7);c.fill()}}
+ else if(kind==='別れ'){ // お別れ：星の出はじめた丘。名前を刻んだ石と花、空を駆けていく姿
+  const g=c.createLinearGradient(0,0,0,H*.75);g.addColorStop(0,'#1d2a5c');g.addColorStop(.55,'#7a6aa8');g.addColorStop(1,'#f3b99a');c.fillStyle=g;c.fillRect(0,0,W,H);
+  for(let j=0;j<46;j++){c.globalAlpha=.35+.5*Math.abs(Math.sin(e*.8+j*1.9));c.fillStyle='#fff';c.beginPath();c.arc(h1(j)*W,h1(j+50)*H*.5,(.7+h1(j+9)*1.1)*k,0,7);c.fill()}c.globalAlpha=1;
+  const hx=W*.42+Math.sin(e*.35)*W*.03,hy=H*.5+Math.sin(e*.7)*4*k,G0=c.createRadialGradient(hx,hy-30*k,5,hx,hy-30*k,105*k);G0.addColorStop(0,'rgba(255,244,214,.6)');G0.addColorStop(1,'rgba(255,244,214,0)');c.fillStyle=G0;c.fillRect(0,0,W,H);
+  c.fillStyle='#fff6d8';for(let j=0;j<16;j++){const a=(e*.16+h1(j))%1;c.globalAlpha=(1-a)*.85;c.beginPath();c.arc(hx-(40+a*W*.4)*1,hy-(10+h1(j+5)*46)*k+a*24*k,(1-a)*2.6*k+.5,0,7);c.fill()}
+  {const B=wayScene.b??=document.createElement('canvas'),d=2,w=Math.ceil(220*k),q=Math.ceil(140*k);B.width=w*d;B.height=q*d;const b=B.getContext('2d');b.scale(d,d);horse(b,w*.48,q*.9,k*.8,e*3.4,{coat:co,ns:1});c.globalAlpha=.82;c.drawImage(B,hx-w*.48,hy-q*.9,w,q);c.globalAlpha=1}
+  c.fillStyle='#46506e';c.beginPath();c.moveTo(0,H*.66);c.quadraticCurveTo(W*.3,H*.56,W*.6,H*.66);c.quadraticCurveTo(W*.85,H*.72,W,H*.62);c.lineTo(W,H);c.lineTo(0,H);c.fill();
+  c.fillStyle='#3f6b52';c.beginPath();c.moveTo(0,H*.8);c.quadraticCurveTo(W*.6,H*.68,W,H*.8);c.lineTo(W,H);c.lineTo(0,H);c.fill();c.fillStyle='#4f7f60';for(let j=0;j<34;j++){const u=h1(j)*W,v=H*(.82+h1(j+9)*.17);c.beginPath();c.moveTo(u-3*k,v);c.lineTo(u+Math.sin(e+j)*2,v-9*k);c.lineTo(u+3*k,v);c.fill()}
+  const x=W*.76,y=H*.93,w=clamp((h.n||'').length*11+22,64,122)*k;c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(x,y,w*.62,6*k,0,0,7);c.fill();c.fillStyle='#c9ced6';c.beginPath();c.moveTo(x-w/2,y);c.lineTo(x-w/2,y-42*k);c.quadraticCurveTo(x,y-66*k,x+w/2,y-42*k);c.lineTo(x+w/2,y);c.fill();c.fillStyle='#e3e7ec';c.fillRect(x-w/2,y-42*k,4*k,42*k);
+  c.fillStyle='#39424f';c.textAlign='center';c.font=`900 ${10.5*k}px "Zen Kaku Gothic New",sans-serif`;c.fillText(h.n||'',x,y-24*k);
+  for(let i=0;i<7;i++){const u=x+(i-3)*12*k,v=y+(i%2?1:5)*k;c.strokeStyle='#2f7a52';c.lineWidth=1.8*k;c.beginPath();c.moveTo(u,v+5*k);c.lineTo(u,v-3*k);c.stroke();rose(c,u,v-4*k,5*k,[['#fff','#f2e2e6','#caa'],['#ffe07a','#f0b92e','#a8780c'],['#f6b3cb','#e0609a','#9c2f63']][i%3])}}
  else{ // 引退：競馬場で、厩務員と最後のあいさつ
   land(c,W,H,300,3,H*.5,{stand:-W*.1,sw:W*1.3,ex:win?e:0});box(0,H*.55,W,H*.45,'#8fb35c');c.fillStyle='#7da34f';for(let i=0;i<5;i++)poly([[W*i*.24,H*.55],[W*(i*.24+.12),H*.55],[W*(i*.24+.02),H],[W*(i*.24-.1),H]],'#83a953');rail(c,W,H*.56,300,.9);
   const x=W*.44;horse(c,x,Y,k*1.1,0,{coat:co,hd:hd+(win?0:5)},true);
@@ -1170,10 +1181,12 @@ const LIFE={
   if(n===2)return topbar(esc(h.n)+'の一生')+stageBar(5)+`<div class="view hv wv"><canvas id="cv"></canvas></div>`+pane(`<p><b>${esc(h.n)}は${G.to}になりました。</b>${G.to==='乗馬'?'人を乗せる新しい仕事が始まります。':G.to==='功労馬'?'牧場でのんびり暮らします。':'次の代の'+(h.sex==='牡'?'父':'母')+'として待っています。'}</p>${pager('life',lifeLog(h))}`)+`<div class="bar"><button class="go" data-a="next">次の年へ</button></div>`;
   const b=h.rec.filter(x=>x.g>=3&&x.p<=3);
   return(V.retire?'':`<div class="view hv" style="flex-basis:26%"><canvas id="cv"></canvas></div>`)+`<div class="hero"><h1>${esc(h.n)}、引退</h1><p>${whyEnd(h)}${h.rec.length?`${t}でした。`:''}</p></div>`+tabs('retire',['成績','遺伝子'])+pane(V.retire?genes(h):kv([['成績',`${h.rec.length}戦${h.win}勝`],['賞金',yen(h.prize)],['G1勝利',h.g1.length]])+pager('ret',b.map(recRow),'重賞で3着以内に入った記録はありません。'))+`<div class="bar"><button class="go" data-a="rt1">これからの進路を選ぶ</button></div>`},
+ bye(){const x=G.bye?.[0];if(!x){G.scr='news';return LIFE.news()}const last=x.to==='乗馬'?'乗馬クラブで多くの人を乗せ、':x.to==='功労馬'?'養老牧場で穏やかに暮らし、':x.to+'として血をつなぎ、';
+  return`<div class="view hv wv bye"><canvas id="cv"></canvas></div>`+pane(`<h2>さようなら、${esc(x.n)}</h2><p>${last}${x.life}歳の生涯を静かに閉じました。</p>${kv([['成績',`<small>${esc(x.r)}</small>`],['賞金',`<small>${yen(x.prize)}</small>`],['牧場に残した子',`<small>${x.kids.length}頭</small>`]])}${x.g1.length?`<p class="note">G1：${esc([...new Set(x.g1)].slice(0,5).join('、'))}${new Set(x.g1).size>5?' ほか':''}</p>`:''}${x.kids.length?`<p class="note">子：${esc(x.kids.slice(0,4).join('、'))}</p>`:''}`)+`<div class="bar"><button class="go" data-a="bye">ありがとう、${esc(x.n)}</button></div>`},
  news(){const q=G.nw||{l:[]};return`<div class="view hv" style="flex-basis:24%"><canvas id="cv"></canvas><div class="who"><div><h1>牧場の便り</h1><b>牧場${G.year}年目の春</b></div><div></div></div></div>`+pane(pager('nws',q.l.map(x=>`<div class="race lrow"><span class="gd">${x[0]}</span><span><b>${esc(x[1])}</b><small>${esc(x[2])}</small></span></div>`))+`<p class="note">次は${G.gen}代目。父と母を選ぶと来年の春に子が生まれ、3頭から1頭を選んで育てます。</p>`)+`<div class="bar"><button class="go" data-a="tofarm">${G.gen}代目の配合へ</button></div>`}};
 /* 引退した馬を進路へ送り、翌年の春へ進める */
 function passYear(){
- const h=G.h,to=G.to||(h.sex==='牡'?'種牡馬':'繁殖牝馬'),L=[],y0=G.ly??yearNow(),y=yearNow()+1,breed=/種牡馬|繁殖/.test(to);
+ const bye=[],h=G.h,to=G.to||(h.sex==='牡'?'種牡馬':'繁殖牝馬'),L=[],y0=G.ly??yearNow(),y=yearNow()+1,breed=/種牡馬|繁殖/.test(to);
  // 前からいる種牡馬の種付け料（重賞を勝った馬だけ）
  let inc=0;for(const s of G.studs)if(s.own){const x=hallOf(s);if(x&&(x.g1.length||x.gw))inc+=Math.min(800,x.g1.length*150+(x.gw||0)*40)*Math.max(0,Math.min(y,x.b+BREEDMAX+1)-y0)}inc=Math.min(4000,Math.round(inc/10)*10);
  G.hall.unshift({gen:G.gen,n:h.n,r:`${h.rec.length}戦${h.win}勝`,g1:h.g1,gw:grade3(h),prize:h.prize,id:h.id,dad:h.dad,mom:h.mom,b:h.b,life:22+ri(9),to,fin:finOf(h,h.C)});
@@ -1184,7 +1197,7 @@ function passYear(){
  G.gen++;G.aid=G.money<600;if(G.aid){L.push(['支援','馬産組合の支援金','所持金が600万円になりました']);G.money=600}
  const old=x=>{const q=x.own&&hallOf(x);if(!q||y-q.b<=BREEDMAX)return 1;if(y-q.b<q.life)L.push(['引退',x.n,`${y-q.b}歳　${x.sex==='牝'?'繁殖牝馬':'種牡馬'}を引退し、功労馬になりました`]);return 0};
  G.studs=G.studs.filter(old);G.mares=G.mares.filter(old);
- for(const x of G.hall)if(x.b+x.life>y0&&x.b+x.life<=y)L.push(['お別れ',x.n,`${x.life}歳で天寿を全うしました`]);
+ for(const x of G.hall)if(x.b+x.life>y0&&x.b+x.life<=y){L.push(['お別れ',x.n,`${x.life}歳で天寿を全うしました`]);bye.push({n:x.n,r:x.r,g1:x.g1,prize:x.prize,life:x.life,to:x.to,coat:x.fin?.coat??1,kids:G.hall.filter(q=>q.dad===x.n||q.mom===x.n).map(q=>q.n)})}
  const keep={id:h.id,n:h.n,sex:h.sex,line:h.line,g:h.g,P:h.P,ped:cut(h.ped,4),coat:h.coat,grow:h.grow,style:h.style,tmp:h.tmp,ap:h.ap,own:1};
  const own=G.studs.filter(x=>x.own),oth=G.studs.filter(x=>!x.own).sort((a,b)=>total(b)-total(a)).slice(0,4);
  const rv=G.rivals.filter(v=>v.sex==='牡').sort((a,b)=>total(b)-total(a)).slice(0,1).map(v=>({...v,rival:1,fee:fee(v)}));
@@ -1192,18 +1205,18 @@ function passYear(){
  if(breed){if(h.sex==='牡')own.unshift(keep);else G.mares.unshift(keep)}
  const drop=(a,n,w)=>{while(a.length>n){const x=a.pop();if(x.own)L.push(['引退',x.n,`${w}の枠がいっぱいのため、功労馬になりました`])}};drop(own,5,'種牡馬');drop(G.mares,8,'繁殖牝馬');if(!G.mares.length)G.mares.push(founder(46+Math.min(20,G.gen*2.5),'牝'));
  G.studs=[...own,...rv,...nw,...oth];if(!G.studs.some(x=>!x.own&&x.fee<=300)){const x=founder(48,'牡');x.fee=300;G.studs.push(x)}
- G.sm=0;G.ss=breed&&h.sex==='牡'?0:G.studs.reduce((b,x,i)=>!x.own&&x.fee<=G.money&&(b<0||total(x)>total(G.studs[b]))?i:b,-1);if(G.ss<0)G.ss=0;G.h=null;G.year=y;G.ly=y;G.rt=0;G.to='';G.nw={l:L,to,h:{coat:h.coat,g1:h.g1}};V.farm=0;V.home=0;V.log=0;V.retire=0;for(const x in PG)delete PG[x];market()}
+ G.sm=0;G.ss=breed&&h.sex==='牡'?0:G.studs.reduce((b,x,i)=>!x.own&&x.fee<=G.money&&(b<0||total(x)>total(G.studs[b]))?i:b,-1);if(G.ss<0)G.ss=0;G.h=null;G.year=y;G.ly=y;G.rt=0;G.to='';G.bye=bye;G.nw={l:L,to,h:{coat:h.coat,g1:h.g1}};V.farm=0;V.home=0;V.log=0;V.retire=0;for(const x in PG)delete PG[x];market()}
 Object.assign(ACT,{
  own(){G.nm=($('#nm').value.trim()||myname()).slice(0,9);G.gw=0;G.gc=[];go('grow')},
  grow1(){G.gw=1;go('grow')},rt0(){G.rt=0;go('retire')},rt1(){G.rt=1;V.retire=0;delete PG.life;go('retire')},rt2(){if(!G.to)return;G.rt=2;go('retire')},
- next(){passYear();go('news')},tofarm(){go('farm')},ret(){dlg.close();G.rt=0;G.to='';G.plan=[];V.retire=0;go('retire')}});
+ next(){passYear();go(G.bye.length?'bye':'news')},bye(){G.bye.shift();delete PG.bye;tone(784,0,.5,.05);tone(659,.25,.6,.05);tone(523,.5,.9,.05);go(G.bye.length?'bye':'news')},tofarm(){go('farm')},ret(){dlg.close();G.rt=0;G.to='';G.plan=[];V.retire=0;go('retire')}});
 function lifeKey(k,i){
  if(k==='G'){const q=GROWUP[G.gw]?.c[i];if(!q)return;G.gc[G.gw-1]=i;tone(880,0,.15,.05);if(G.gw<2){G.gw++;return go('grow')}const gc=[...G.gc];start(G.foals[G.fi],G.nm);G.h.b=G.year+1;G.h.ms=[];G.h.gc=gc;gc.forEach((c,j)=>GROWUP[j+1].c[c][2](G.h));G.gw=0;V.home=0;save();draw()}
  if(k==='W'){G.to=WAYS(G.h)[i][0];go('retire')}}
 const lifeDraw=k=>{if(!$('#cv'))return;const co=h=>h?.coat??1;
  if(k==='grow'){const f=G.foals[G.fi],n=G.gw||0;ambient('cv',n===2?[{coat:f.coat,silk:'#2157b5',cap:CAPS[3],x:.47,y:.9}]:n?[{coat:3,x:.2,y:.8,k:.55},{coat:0,x:.8,y:.82,k:.58},{coat:f.coat,x:.5,y:.93,k:.72}]:[{coat:co(G.mares[G.sm]),x:.38,y:.88,still:1},{coat:f.coat,x:.68,y:.95,k:.52,still:1}],n===2?2:1,(w,h)=>h/205,.78)}
  if(k==='retire'){const n=G.rt||0;wayAnim(n&&G.to||'引退',G.h)}
- if(k==='news'&&G.nw?.to)wayAnim(G.nw.to,G.nw.h);else if(k==='news'){const L=G.hall.filter(x=>yearNow()-x.b<x.life).slice(0,3);ambient('cv',(L.length?L:[{fin:{coat:0}}]).map((x,i)=>({coat:co(x.fin),x:[.6,.25,.85][i],y:[.95,.86,.84][i],k:[1,.72,.66][i],still:1})),1,(w,h)=>h/200,.78)}};
+ if(k==='bye'&&G.bye?.[0])wayAnim('別れ',G.bye[0]);else if(k==='news'&&G.nw?.to)wayAnim(G.nw.to,G.nw.h);else if(k==='news'){const L=G.hall.filter(x=>yearNow()-x.b<x.life).slice(0,3);ambient('cv',(L.length?L:[{fin:{coat:0}}]).map((x,i)=>({coat:co(x.fin),x:[.6,.25,.85][i],y:[.95,.86,.84][i],k:[1,.72,.66][i],still:1})),1,(w,h)=>h/200,.78)}};
 document.addEventListener('click',e=>{
  const w=e.target.closest?.('[data-w]');if(w){$('#wcap').textContent=w.dataset.w;return}
  const b=e.target.closest?.('[data-a]');if(!b||b.disabled||(busy&&!dlg.open))return;wake();const a=b.dataset.a;if(ACT[a])return ACT[a]();
