@@ -1142,7 +1142,7 @@ function onState(d,cache,force){ // 参加者：進行役からの知らせ
  gotState(old)}
 function gotState(old){
  if(G&&(G.gm||1)!==(S.gm||1)&&!relobby())return;
- for(const x of (S.news||[]).slice(-4))if(old&&x.i>(old.ni||0)&&!(x.rid&&S.races.some(r=>r.id===x.rid&&(r.big||r.ents.includes(ME.pid)))))toast(x.s);
+ for(const x of (S.news||[]).slice(-4))if(old&&x.i>(old.ni||0)&&!x.rid)toast(x.s); // レースの結果は、見終わるまで知らせない（otherRes）
  if(S.stage==='lobby'){if(!G||G.scr==='lobby')softDraw()}else pump();strip2();syncP()}
 let peT=0,peS='';function onPeers(){getStamps();if(peT)return;peT=setTimeout(()=>{peT=0;if(!S)return;const h=here().get(S.host);if(h){if(h.rev>S.rev&&!isHost())setTimeout(()=>{if(S&&h.rev>S.rev&&NET.ref&&!S.local)NET.ref.get().then(d=>d.exists&&onState(d.data(),d.metadata.fromCache)).catch(()=>{})},1200)}awase();if(isHost())hostTick();strip2();const sg=JSON.stringify([...here()].map(([p,{hb,st,...q}])=>[p,q]));if(sg!==peS){peS=sg;if(S.stage==='lobby'||G?.scr==='owners')softDraw();else if(G?.scr==='end'&&V.end===4&&!dlg.open)draw()}},80)}
 
@@ -1167,10 +1167,11 @@ function hostTick(){
    if(q){const bt=(q.bt||[0,0,0]).slice(0,3).map(v=>num(v,0,1e8,0)),ck=(Array.isArray(q.ck)?q.ck:[]).slice(0,3).map(v=>str(v,5)),rd=q.t===S.t&&q.rd?1:0,over=S.mode===0&&q.ov?1:0;if(over&&!p.over)say(`${p.nm}さんの馬は未勝利のまま引退しました`);if(JSON.stringify([p.bt,p.ck,p.rd,p.over||0])!==JSON.stringify([bt,ck,rd,over])){Object.assign(p,{bt,ck,rd,over});ch=1}const sn=num(q.sn,0,9999,0)|0;if(sn!==(p.sn||0))p.sn=sn}}
   if(S.stage==='prep'&&Object.values(S.pl).every(p=>p.over)&&!S.races.some(r=>r.st==='pad')){S.stage='end';commit();return}
   const live=Object.keys(S.pl).filter(p=>S.pl[p].on);
-  for(const rr of S.races)if(rr.st==='pad'){
+  const rdy=[];for(const rr of S.races)if(rr.st==='pad'){
    for(const pid of rr.ents){const k=H.get(pid)?.pk;if(k?.rid===rr.id&&Number.isInteger(k.j)&&JK[k.j]&&k.j!==rr.jk[pid]){const x=rr.f.find(z=>z.pid===pid),taken=rr.f.some(z=>z.cj===k.j)||Object.entries(rr.jk).some(([q,j])=>q!==pid&&j===k.j);if(!taken&&JK[k.j].fee<=num(H.get(pid).mo,0,1e9)&&x.hz.w>=(JK[k.j].req||0)){rr.jk[pid]=k.j;ch=1}}}
    const who=(rr.big?live.filter(p=>!S.pl[p].over):rr.ents.filter(p=>S.pl[p]?.on)),wait=who.some(p=>H.get(p)?.ok!==rr.id);
-   if((!wait&&now>rr.dl0+1500)||now>rr.dl+800){runNow(rr,H);ch=1}}
+   if((!wait&&now>rr.dl0+1500)||now>rr.dl+800)rdy.push(rr)}
+  if(rdy.length&&rdy.length===S.races.filter(r=>r.st==='pad').length){for(const rr of rdy)runNow(rr,H);ch=1} // 同じ半月のレースは同時に発走し、全員が同じ時間に見る
   if(S.stage==='prep'&&S.t<TT()){const pend=S.races.some(r=>r.st==='pad'),all=live.length&&live.every(p=>S.pl[p].rd);
    if(!pend&&((all&&now>S.t0+700)||now>S.dl+1200)){closeTurn(H);ch=1}}
   if(S.stage==='prep'&&S.t>=TT()&&!S.races.some(r=>r.st==='pad')){S.stage='end';ch=1}
@@ -1185,7 +1186,7 @@ function closeTurn(H){
  if(bg){S.stage='pad';S.dl=now+45000;say(`大一番「${bg}」の出走表が出ました`)}else{S.t++;S.dl=now+(i||S.t<3?60000:30000)}}
 function runNow(rr,H){
  const pk={};for(const pid of rr.ents){const k=H.get(pid)?.pk;if(k?.rid===rr.id&&[0,1,2,3].includes(k.y))pk[pid]={y:k.y,p:num(k.p,0,2,1)|0,w:num(k.w,0,2,1)|0}}
- const r=rOf(rr),o=runCalc(rr,pk),now=Date.now(),tb=rr.big?PTS.big:PTS[r.g]||PTS[0];
+ const r=rOf(rr),o=runCalc(rr,pk),now=rr.at=Date.now(),tb=rr.big?PTS.big:PTS[r.g]||PTS[0];
  o.forEach((x,i)=>{const p=S.pl[x.pid];if(!p)return;p.prize+=Math.round(r.pz*([1,.4,.25,.15,.1][i]||0));p.pt+=tb[i]||0;p.win+=i===0;if(!rr.big)say(`${r.n}：${p.nm}さんの${x.n}は${i+1}着`,rr.id)});
  noteRace(r,rr,o);
  if(rr.big){const w=o[0];say(`${r.n}の勝ち馬は${w.n}${S.pl[w.pid]?`（${S.pl[w.pid].nm}さん）`:''}`,rr.id);S.stage='prep';S.t++;S.t0=now;S.dl=now+(rr.dur+30)*1000;}
@@ -1229,7 +1230,7 @@ const stash=()=>{const o={};for(const k of KS)o[k]=G[k];G.hs[G.hi]=o};
 function sel(i){if(i===G.hi||!G.hs[i])return;stash();G.hi=i;Object.assign(G,G.hs[i])}
 const slot=(h,fat=10)=>({h,fat,cond:3,inj:0,bad:0,did:[],raced:0});
 function begin(){ // 1月前半から
- G.b=A0[S.mode]-12;G.t=G.b;G.over=0;G.act=3;G.lv=1;G.money=1500;G.bet={n:0,hit:0,buy:0,ret:0};G.jk={};G.kn={};G.ck=[];G.sn=0;G.ag=0;G.og=ogWant();G.rf=0;G.rd=0;G.en=null;G.hi=0;G.plan=[];Object.assign(G,G.hs[0]);G.log=S.mode?'開幕です。半月ぶんの調教を3本選んでください。':'入厩しました。調教を3本選び、レースの画面で新馬戦に登録しましょう。';G.scr='home';V.home=0;autoEn();save();draw();tone(784,0,.3,.07);tone(1047,.15,.5,.07)}
+ G.b=A0[S.mode]-12;G.t=G.b;G.over=0;G.act=3;G.lv=1;G.money=1500;G.bet={n:0,hit:0,buy:0,ret:0};G.jk={};G.kn={};G.wa=G.wn=-1;G.ck=[];G.sn=0;G.ag=0;G.og=ogWant();G.rf=0;G.rd=0;G.en=null;G.hi=0;G.plan=[];Object.assign(G,G.hs[0]);G.log=S.mode?'開幕です。半月ぶんの調教を3本選んでください。':'入厩しました。調教を3本選び、レースの画面で新馬戦に登録しましょう。';G.scr='home';V.home=0;autoEn();save();draw();tone(784,0,.3,.07);tone(1047,.15,.5,.07)}
 const runs=(h,t=Y())=>h.rec.filter(x=>yr(x.a-12-G.b)===yr(t)).length; // その年の出走数
 function autoEn(){G.en=null;const bg=BG()[Y()];if(!bg)return;const br=raceOf(abs(),'G:'+bg);const i=G.hs.map((x,i)=>[i,(i===G.hi?G:x)]).filter(([,x])=>!x.inj&&runs(x.h)<RUNMAX&&!lackH(raceOf(abs(),'G:'+bg),x.h)).sort((a,b)=>fitS(b[1],bg)-fitS(a[1],bg)).find(([,x])=>{if(drawn(br,x.h))return 1;lose(br,x.h);G.log=`${bg}は抽選で除外されました。`;return 0});if(i){G.en='G:'+bg;G.eh=i[0]}}
 const fitS=(x,bg)=>{const r=raceOf(abs(),'G:'+bg),e=eff(x.h);return power({S:e[0],T:e[1],A:e[2],G:e[3],sp:clamp((70-x.h.ap.t)*.009,0,.4)},r)-Math.max(0,x.fat-35)*.12};
@@ -1241,16 +1242,25 @@ function endTurn(){ // 半月を終える（全頭）
  sel(k);G.t++;G.act=3;G.plan=[];G.money=Math.max(0,G.money-KEEP);G.rd=0;G.rq=null;autoEn();
  if(S.mode===0&&!G.over&&abs()>=DEAD&&!G.h.win){G.over=1;G.en=null;G.log='未勝利のまま引退しました。'}
  if(Y()>=TT()){G.act=0;G.rd=1;G.en=null;G.log='最後の半月が終わりました。全員のレースを待っています。'}save()}
+/* 出走しない人の観戦：前の半月に出たほかの人のレースを、発走に合わせて全員の画面に流す。同時に何鞍かあれば、格の高いレースを選ぶ */
+function toWatch(st){
+ const t=Y()-1,L=S.races.filter(x=>x.t===t&&!x.big);if(G.wa===t||!L.length||L.some(x=>x.ents.includes(ME.pid)))return;
+ return L.filter(x=>x.st===st&&x.ents.length).sort((a,b)=>rOf(b).g-rOf(a).g||b.ents.length-a.ents.length)[0]}
+const whoRun=rr=>rr.ents.map(p=>S.pl[p]?.nm).filter(Boolean).map(n=>n+'さん').join('、');
+const ranFor=rr=>(Date.now()-(POff<1e14?POff:0)-(rr.at||0))/1000; // 発走からの秒数
 function pump(){ // いまの進み具合に画面を合わせる
  if(!S||!G||!G.hs?.length||S.stage==='lobby'||PLAY)return;
  if(G.b===undefined){if(dlg.open)dlg.close();begin();return}
- if($('#gym.on')){if(S.t>Y()||S.stage==='pad'||left()<=0&&!G.rd)GF?.();return}
+ if($('#gym.on')){const w=toWatch('run');if(w&&G.wn!=='g'+w.id){G.wn='g'+w.id;toast('レースが始まりました。調教を終えると観戦できます')}if(w||S.t>Y()||S.stage==='pad'||left()<=0&&!G.rd)GF?.();return}
  if(ov())return;
  if(G.act>0&&G.plan?.length&&S.t<=TT()&&(S.t>Y()||S.stage==='pad'||left()<=0)){if(dlg.open&&!AW)dlg.close();applyPlan(1.1);toast('時間になったので、予定の調教を行いました');if(G.scr==='home')draw()}
  const rr=S.races.find(x=>x.t===Y()&&(x.big||x.ents.includes(ME.pid)));let ch=0;
  if(rr&&G.ack!==rr.id){if(rr.st==='run'){if(dlg.open)dlg.close();return play(rr)}if(E?.rid!==rr.id){if(dlg.open)dlg.close();openPad(rr);G.scr='entry';draw()}else padSync(rr);return}
  while(S.t>Y()&&Y()<TT()){const q=S.races.find(x=>x.t===Y()&&x.ents.includes(ME.pid)&&G.ack!==x.id);if(q&&q.t!==rr?.t)break;endTurn();ch=1}
  if(ch){if(dlg.open)dlg.close();if(G.over===1&&G.scr!=='result'){G.over=2;G.scr='over'}else if(!['result','owners','log','over'].includes(G.scr))G.scr='home';draw();tone(660,0,.12,.05);syncP()}
+ const wp=toWatch('pad'),wr=toWatch('run');
+ if(wp&&G.wn!==wp.id){G.wn=wp.id;toast(`${whoRun(wp)}が${rOf(wp).n}に出走します。まもなく発走です`)}
+ if(wr){if(ranFor(wr)>20)G.wa=wr.t;else{if(AW)endReq(null);if(ASK)ACT.rsn();if(dlg.open)dlg.close();trayOff();return play(wr,1)}}
  if(S.stage==='end'&&Y()>=S.t&&!['result','end','log','over'].includes(G.scr)){G.scr='end';V.end=0;G.ag=0;trayOff();draw();[[523,0],[659,.14],[784,.28],[1047,.42],[784,.62],[1047,.76]].forEach(([q,a])=>tone(q,a,.55,.08))}
 }
 function openPad(rr){ // 出走表を受け取る
@@ -1258,14 +1268,17 @@ function openPad(rr){ // 出走表を受け取る
  E={rid:rr.id,rr:cl(rr),r,f,me:!!me,h:me?.hid,j:rr.jk[ME.pid],want:rr.jk[ME.pid],pk:{y:me?.hz.s??1,p:1,w:1},b:{v:0,t:0,m:0,sel:[],u:3,list:[]}};V.entry=0;for(const k of['fld','jky','news','tik'])delete PG[k];pads();tone(988,0,.15,.06);tone(1319,.12,.3,.06)}
 function pads(){const rr=E.rr;E.j=rr.jk[ME.pid];E.busy=new Map();E.f.forEach(x=>{if(x.cj!==undefined)E.busy.set(x.cj,{no:x.no})});for(const p in rr.jk)if(p!==ME.pid)E.busy.set(rr.jk[p],{no:E.f.find(x=>x.pid===p).no});rides(E.f,E.r,rr.jk,{[ME.pid]:E.pk});price(E.f,.9,'odds')}
 function padSync(rr){const a=JSON.stringify(E.rr.jk),b=JSON.stringify(rr.jk);E.rr=cl(rr);if(a!==b){pads();if(E.want!==E.j&&Object.entries(rr.jk).some(([p,j])=>p!==ME.pid&&j===E.want)){toast(`${JK[E.want].n}騎手は先に頼まれていました`);E.want=E.j}if(!dlg.open)draw()}}
-function play(rr){ // 全員に同じ結果が流れる
- PLAY=rr.id;if(E?.rid!==rr.id)openPad(rr);const r=rOf(rr),f=dress(cl(rr.rf));E={...E,rr,r,f,fin:1,j:rr.jk[ME.pid]};r.sim=()=>simOf(r,f);syncP();
+function play(rr,wt){ // 全員に同じ結果が流れる
+ PLAY=rr.id;if(E?.rid!==rr.id)openPad(rr);E.wt=wt?1:0;const r=rOf(rr),f=dress(cl(rr.rf));E={...E,rr,r,f,fin:1,j:rr.jk[ME.pid]};r.sim=()=>simOf(r,f);syncP();
  if(S.t>Y()+1){f.forEach(x=>x.fin=x.hf);return result(r,[...f].sort((a,b)=>a.hf-b.hf))} // 大きく遅れたら映像は省く
+ if(wt&&ranFor(rr)>4)return runRace(r,f); // 少し遅れて来た人は、発走前の紹介を省く
  broadcast(r,f,()=>runRace(r,f))}
 const focus=f=>f.find(x=>x.me)||[...f].filter(x=>x.pid).sort((a,b)=>a.pop-b.pop)[0]||f.find(x=>x.pop===1); // 観戦中に追いかける馬
 let RES=null;
+const rrT=id=>+/^t(\d+)-/.exec(id)?.[1]; // レース番号 t12-0 → 12
+const otherRes=id=>{const t=rrT(id),L=(S.news||[]).filter(x=>x.rid&&x.rid!==id&&rrT(x.rid)===t);if(L.length)setTimeout(()=>{if(G?.scr==='result')toast(L.slice(0,3).map(x=>x.s).join('／'))},1500)}; // 同じ時間のほかのレース
 function result(race,o){
- const me=o.find(x=>x.me),p=o.indexOf(me)+1,tb=race.big?PTS.big:PTS[race.g]||PTS[0];let pr=0,cutj=0,why='',inj=0,bt=null,pt=0,pen='';
+ const pid0=PLAY; const me=o.find(x=>x.me),p=o.indexOf(me)+1,tb=race.big?PTS.big:PTS[race.g]||PTS[0];let pr=0,cutj=0,why='',inj=0,bt=null,pt=0,pen='';
  const sp=spent(E),fe=fee(E);G.money=Math.max(0,G.money-sp-fe);
  if(me){const i0=G.hs.findIndex((x,i)=>(i===G.hi?G.h:x.h).id===me.hid);sel(i0);const h=G.h,J=E.j;pr=Math.round(race.pz*([1,.4,.25,.15,.1][p-1]||0));cutj=Math.round(pr*.05);pt=tb[p-1]||0;
   h.prize+=pr;G.money+=pr-cutj;h.bond[J]=clamp((h.bond[J]||0)+(p===1?11:p<=3?7:p>8?-2:4),-10,34);const jr=G.jk[J]??=[0,0];jr[0]++;jr[1]+=p===1;h.rec.push({a:race.a,n:race.n,g:race.g,d:race.d,p,s:STY[me.style],v:race.c.v,sf:race.c.sf,j:me.jn,o:me.odds,lb:race.lb,pop:me.pop});
@@ -1276,6 +1289,7 @@ function result(race,o){
   if(p===1)[[659,0],[784,.12],[988,.24],[1319,.36]].forEach(([q,a])=>tone(q,a,.5,.09))}
  bt=settle(E,o);if(bt){G.money+=bt.ret;const T=G.bet;T.n++;T.hit+=bt.ret>0;T.buy+=bt.buy;T.ret+=bt.ret;E.b.list=[]}
  RES={bt,pen,race,o:o.map(x=>({n:x.n,no:x.no,cap:x.cap,fin:x.fin,me:x.me,oc:x.oc,on:x.on,coat:x.coat,mz:x.mz,st:STY[x.style],pop:x.pop,jn:x.jn,odds:x.odds,o0:x.o0})),pay:payout(o),cutj,p,pr,pt,why,inj};V.result=0;delete PG.res;
+ otherRes(pid0);if(E.wt){G.wa=rrT(PLAY);PLAY='';G.scr='result';save();syncP();draw();return}
  G.ack=PLAY;PLAY='';endTurn();if(me)G.log=p===1?`${race.n}を勝ちました！`:`${race.n}は${p}着でした。`;G.scr='result';save();syncP();draw()}
 
 /* ===== 併せ馬：申し込み制。終わると4能力のうち1つだけ、互いに見える ===== */
@@ -1502,7 +1516,7 @@ function ogStep(){
  if(!G?.og||!S||S.pz||G.b===undefined||dlg.open||($('#stp')&&!$('#stp').hidden))return;const on=k=>$(k)?.classList.contains('on'),q=k=>[...document.querySelectorAll(k)].find(e=>e.offsetWidth&&!e.disabled),nv=i=>q(`nav [data-a=n${i}]`);
  if(on('#race')||on('#tv')||PLAY)return;if(on('#gym'))return $('#hit')?[q('#hit'),'目印が真ん中に来たら押します。むずかしければ「おまかせ」で大丈夫です。']:[q('#bak'),'伸びた能力が＋で出ます。確かめたら戻りましょう。'];
  const k=G.scr,h=G.h,y=Y();if(k==='entry')return E?.ok?null:[q('.go[data-a=okr]')||q('[data-a=okr]'),E?.me?'騎手と作戦は、もう選ばれています。このまま発走して大丈夫です。':'出走しないレースは、馬券を買って観戦できます。買わずに見るだけでもかまいません。'];
- if(k==='result')return[q('[data-a=home]'),'勝ち負けの理由が出ています。次のレース選びの手がかりです。'];
+ if(k==='result')return[q('[data-a=home]'),RES?.p?'勝ち負けの理由が出ています。次のレース選びの手がかりです。':'ほかの馬主のレースでした。「スタンプ」で気持ちを伝えられます。'];
  if(k!=='home'||G.over)return;
  if(G.og===2)return[q('.oc'),'案内はここまでです。左上の数字が残り時間、✓は準備ができた人です。ここを押すと、みんなの順位が見られます。'];
  if(G.rd)return;const t0=s=>V.home===0?s:[nv(0),'「調教」に戻りましょう。'],tr=()=>t0(!G.act||G.inj?[q('[data-a=ready]'),'「準備OK」を押します。全員がそろうと、次の半月へ進みます。']:G.plan.length?[q('[data-a=train]'),'3本決まりました。ここを押して調教しましょう。']:[q('[data-a=sim]'),'半月に3本の調教ができます。左上の数字が残り時間です。まずは「おまかせで組む」を押しましょう。']);
