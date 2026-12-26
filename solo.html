@@ -652,45 +652,202 @@ function tone(f,at,l,v=.07){if(!snd||!AC)return;const o=AC.createOscillator(),g=
 
 /* ===== レース画面 ===== */
 let R=null;
+/* ===== 中継カメラ：コースを立体の座標で計算し、斜め前や高い位置から映す（1人用とオンラインで共通） =====
+   世界の単位はメートル。正規の向きは左回りで、右回りは画面ごと左右を反転する（FL） */
+const TRK=(Q,d)=>{ // 走った距離 s と内柵からの幅 o から、位置と進む向きを返す
+ const line=Q.io==='直線',Sg=Math.min(Q.str+90,Q.lap*.4),R=(Q.lap-2*Sg)/2/Math.PI,A=Math.PI*R;
+ return(s,o)=>{const g=Q.str-(d-s);if(line)return{x:g,y:-o,th:0,cv:0};const n=Math.floor(g/Q.lap),u=g-n*Q.lap;let x,y,a,cv=0;
+  if(u<Sg){x=-Sg/2+u;y=-R-o;a=0}else if(u<Sg+A){a=(u-Sg)/R;x=Sg/2+Math.sin(a)*(R+o);y=-Math.cos(a)*(R+o);cv=1}else if(u<2*Sg+A){a=Math.PI;x=Sg/2-(u-Sg-A);y=R+o}else{a=Math.PI+(u-2*Sg-A)/R;x=-Sg/2+Math.sin(a)*(R+o);y=-Math.cos(a)*(R+o);cv=1}
+  return{x,y,th:a+n*Math.PI*2,cv}}};
+/* どの角度からでも描ける馬。節ごとに太さのある棒を、奥から順に重ねる。fx,fz=進む向きの画面右成分と奥行き成分, sp=見下ろす角度のsin, rl=内側への傾き */
+function horse3(c,X,Y,k,fx,fz,sp,ph,o,rl=0){
+ const mz=o.mz??(o.n?mzOf(o):0),[,co,ma0]=COAT[o.coat],ma=o.coat===2&&mz>>6===3?'#efdcae':ma0,cp=Math.sqrt(1-sp*sp),bob=Math.sin(ph+.6)*2.4,cr=Math.cos(rl),sr=Math.sin(rl);
+ // 体の座標 (前l, 上u, 右s) → 画面。右s は馬の右手側
+ const P=(l,u,s=0)=>{const s1=s*cr-u*sr,u1=u*cr+s*sr,d=l*fz+s1*fx*-1*-1;return[l*fx-s1*fz,-(u1*cp+(l*fz+s1*fx)*sp),d]};
+ // 画面右 = 前*fx − 右*fz、奥 = 前*fz + 右*fx
+ const parts=[],cap=(a,b,ra,rb,col,z=0)=>parts.push([(a[2]+b[2])/2+z,1,a,b,ra,rb,col]),ln=(pts,w,col,z=0)=>parts.push([pts.reduce((t,p)=>t+p[2],0)/pts.length+z,0,pts,w,col]);
+ const B=(l,u,s)=>P(l,u+(-bob),s),dk='rgba(0,0,0,.30)';
+ c.save();c.translate(X,Y);c.scale(k,k);c.lineCap='round';c.lineJoin='round';
+ const s1=P(-34,0),s2=P(38,0);c.strokeStyle='rgba(8,30,15,.26)';c.lineWidth=16+20*sp;c.beginPath();c.moveTo(s1[0],s1[1]);c.lineTo(s2[0],s2[1]);c.stroke();
+ const leg=(hl,hu,p,hind,s,wi)=>{let a,l;if(hind){a=.08+.68*Math.sin(p);l=a-.5-.75*Math.max(0,Math.cos(p))+.25*Math.max(0,Math.sin(p))}else{a=.16+.78*Math.sin(p);l=a-1.45*Math.max(0,Math.cos(p+.25))}
+  const kl=hl+Math.sin(a)*26,ku=hu-Math.cos(a)*26,fl=kl+Math.sin(l)*24,fu=ku-Math.cos(l)*24,h=B(hl,hu,s),n=B(kl,ku,s*.92),f=B(fl,fu,s*.85),e=B(fl+Math.sin(l+.75)*5,fu-Math.cos(l+.75)*4,s*.85),far=s*fx>0;
+  cap(h,n,hind?7.5:6,3.6,co);ln([n,f],4.8,o.coat===3||o.coat===5?co:o.coat===2?'#8a4a20':ma);if(mz>>wi&1&&o.coat!==5)ln([[(n[0]+f[0])/2,(n[1]+f[1])/2,n[2]],f],5,'#f6f2e8',-.2);ln([f,e],5.2,'#1a1512',-.3);if(far){ln([h,n],8,dk,-.4);ln([n,f],5.4,dk,-.4)}};
+ leg(-29,54,ph+.55,1,8,2);leg(30,52,ph+3.3,0,7,3);leg(-29,54,ph,1,-8,4);leg(30,52,ph+2.75,0,-7,5);
+ const w=Math.sin(ph)*5,hd=-Math.sin(ph+1)*2.5;
+ ln([B(-42,70),B(-58,74-w),B(-84,64-w)],8,ma,2);
+ cap(B(-28,63),B(-4,61),16,15,co);cap(B(-4,61),B(24,62),15,15.5,co);
+ cap(B(28,68),B(55,101+hd),12.5,7.5,co);cap(B(58,102+hd),B(82,83+hd),7.6,4.6,co);
+ for(const e of[-3,3])ln([B(56,106+hd,e),B(59,115+hd,e*1.3)],3.4,co,-.5);
+ ln([B(24,82),B(40,97),B(54,110+hd)],6,ma,-1);
+ if(o.coat!==5&&o.coat!==3&&mz&3)ln([B(67,101+hd),B(82,87+hd)],mz&1?3.4:2.2,'#f6f2e8',-9);
+ for(const e of[-5.5,5.5])if(-e*fx<4||fz<-.3)ln([B(67,98+hd,e),B(67.6,97.6+hd,e)],3.4,'#14100d',-7+(e*fx>0?9:0));
+ ln([B(84,84+hd,-1),B(85,83+hd,1)],2.6,'#14100d',-7);
+ if(o.silk){const j=-Math.sin(ph+.4)*1.8;
+  for(const e of[-1,1]){const vis=-e*fx+(-fz)*0;if(vis>.05||sp>.3){parts.push([e*15*fx-1,2,[B(-19,77,e*11),B(8,76,e*11),B(6,57,e*15.5),B(-18,58,e*15.5)],'#fff',vis>.45?o.no:0])}
+   ln([B(-6,91+j,e*6),B(12,83,e*13)],8,'#f7f7f4',-1);ln([B(12,83,e*13),B(3,69,e*15),B(8,67,e*15)],5.5,'#1b1512',-1.2);ln([B(17,101+j,e*7),B(25,91+j,e*8),B(36,91,e*4)],5.5,o.silk,-2)}
+  cap(B(-3,97+j),B(17,104+j),7,8.5,o.silk,-1.5);cap(B(28,107+j),B(29.5,107+j),5,5,'#e8b48c',-3);const q=B(27,111+j);parts.push([q[2]-3.4,3,q,o.cap?o.cap[0]:'#fff'])}
+ parts.sort((a,b)=>b[0]-a[0]);
+ const hull=(a,b,ra,rb)=>{const dx=b[0]-a[0],dy=b[1]-a[1],D=Math.hypot(dx,dy);c.beginPath();if(D<Math.abs(ra-rb)+.01){const q=ra>rb?a:b;c.arc(q[0],q[1],Math.max(ra,rb),0,7)}else{const t=Math.atan2(dy,dx),g=Math.acos((ra-rb)/D);c.arc(a[0],a[1],ra,t+g,t-g+Math.PI*2);c.arc(b[0],b[1],rb,t-g,t+g);c.closePath()}};
+ c.lineWidth=2.4;c.strokeStyle='rgba(20,14,8,.42)';for(const p of parts)if(p[1]===1){hull(p[2],p[3],p[4],p[5]);c.stroke()} // 重なった馬の境目
+ for(const p of parts){if(p[1]===1){hull(p[2],p[3],p[4],p[5]);c.fillStyle=p[6];c.fill()}
+  else if(!p[1]){c.strokeStyle=p[4];c.lineWidth=p[3];c.beginPath();p[2].forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.stroke()}
+  else if(p[1]===2){c.fillStyle=p[3];c.beginPath();p[2].forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.fill();if(p[4]){const m=p[2].reduce((t,q)=>[t[0]+q[0]/4,t[1]+q[1]/4],[0,0]);c.fillStyle='#111';c.font='700 16px "Barlow Condensed",sans-serif';c.textAlign='center';c.save();c.translate(m[0],m[1]+5.5);c.scale(Math.max(.55,Math.abs(fx)),1);txt(c,p[4],0,0);c.restore()}}
+  else{c.fillStyle=p[3];c.beginPath();c.arc(p[2][0],p[2][1],7,0,7);c.fill();c.strokeStyle='rgba(0,0,0,.35)';c.lineWidth=.8;c.stroke()}}
+ // 上からの光
+ const h1p=B(-26,76),h2p=B(-10,75);c.strokeStyle='rgba(255,255,255,.17)';c.lineWidth=6;c.beginPath();c.moveTo(h1p[0],h1p[1]);c.lineTo(h2p[0],h2p[1]);c.stroke();
+ c.restore()}
+/* カメラの置き方：a=先頭より前へ何m, o=内柵から外へ何m, h=高さ, b=見る場所は先頭の何m後ろ, bo=見る場所の幅, z=大きさ, y=画面の中の高さ, t=字幕 */
+const SHOT={hi:{a:13,o:33,h:9.5,b:10.5,bo:5,z:1.95,y:.64},c1:{a:15,o:23,h:7.6,b:6.5,bo:5.5,z:1.72,y:.66},c2:{a:13,o:14.5,h:4.6,b:5,bo:7.6,z:1.4,y:.63}};
+/* いま映すカメラ。空なら真横の映像（発走・ゴール前の直線） */
+function shotOf(Q,rem,t,wait){
+ if(wait>0||t<4.5)return'';const Sg=Math.min(Q.str+90,Q.lap*.4),A=(Q.lap-2*Sg)/2;
+ if(Q.io==='直線')return rem<760&&rem>430?'hi':'';
+ if(rem<=Q.str+6)return'';const u=((Q.str-rem)%Q.lap+Q.lap)%Q.lap;
+ if(u<Sg)return u>Sg-26?'c1':'';if(u<Sg+A)return u<Sg+A*.55?'c1':'c2';if(u<2*Sg+A-26)return'hi';return u<2*Sg+A*1.5?'c1':'c2'}
+const shotNm=(Q,rem)=>{if(Q.io==='直線')return'';const Sg=Math.min(Q.str+90,Q.lap*.4),A=(Q.lap-2*Sg)/2,u=((Q.str-rem)%Q.lap+Q.lap)%Q.lap;return u<Sg?'スタンド前':u<Sg+A/2?'1コーナー':u<Sg+A?'2コーナー':u<2*Sg+A?'向こう正面':u<2*Sg+A*1.5?'3コーナー':'4コーナー'};
+const CX={k:'',v:0,t:0,g:0};
+function camDraw(c,w,h,kd,q){ // q={Q,d,lead,hs,xr,nL,se,wet,clock,me}
+ const{Q,d,hs,xr,nL,se}=q,T=TRK(Q,d),nw=CX.k===kd&&q.clock>=CX.t&&q.clock-CX.t<.3;
+ // 先頭が離れている時や自分の馬が後ろの時は、その分だけカメラを引いて後ろへ振る
+ const od=hs.map(xr).sort((a,b)=>b-a),gp=clamp(Math.max(od[0]-(od[Math.min(4,nL-1)]),Math.min(30,(od[0]-xr(q.me))*.85)),0,30);CX.g=nw?CX.g+(gp-CX.g)*.05:gp;
+ const m=clamp(CX.g/11,1,2.1),lead=od[0]-Math.max(0,CX.g-7)*.42,S1=SHOT[kd],S0={...S1,a:S1.a*m,o:S1.o*m,h:S1.h*(1+(m-1)*.7),b:S1.b*m},e=T(lead+S0.a,S0.o),g=T(lead-S0.b,S0.bo),f=w*S0.z*clamp(h/w,.86,1.15);
+ let D=[g.x-e.x,g.y-e.y,1-S0.h],n=Math.hypot(...D);D=D.map(v=>v/n);const rn=Math.hypot(D[0],D[1]),r=[D[1]/rn,-D[0]/rn,0],U=[r[1]*D[2],-r[0]*D[2],r[0]*D[1]-r[1]*D[0]];
+ const cy=h*S0.y,V=(x,y,z)=>{const a=[x-e.x,y-e.y,z-S0.h];return[a[0]*r[0]+a[1]*r[1],a[0]*U[0]+a[1]*U[1]+a[2]*U[2],a[0]*D[0]+a[1]*D[1]+a[2]*D[2]]},J=v=>[cx+f*v[0]/v[2],cy-f*v[1]/v[2],v[2]],N=1.2;
+ // 先頭の馬が切れないように、画面を左右へずらす（切り替わり直後は一気に、あとはなめらかに）
+ let cx=w/2;{const z=hs.reduce((a,b)=>xr(b)>xr(a)?b:a),p=T(xr(z),1.4+z.lane/Math.max(1,nL-1)*Math.min(13,nL*1.02)),v=V(p.x,p.y,0),x=w/2+f*v[0]/v[2],go=clamp(w*.8-x,-w*.45,0);CX.v=nw?CX.v+(go-CX.v)*.07:go;CX.k=kd;CX.t=q.clock;cx+=CX.v}
+ const poly=(ps,col)=>{const o=[];ps.forEach((a,i)=>{const b=ps[(i+1)%ps.length];if(a[2]>=N)o.push(a);if((a[2]>=N)!==(b[2]>=N)){const t=(N-a[2])/(b[2]-a[2]);o.push(a.map((v,k)=>v+(b[k]-v)*t))}});if(o.length<3)return;c.fillStyle=col;c.beginPath();o.forEach((v,i)=>{const p=J(v);i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])});c.fill()};
+ // 空と遠景：カメラの向きに合わせて流れる
+ const hor=cy+f*D[2]/rn,yaw=g.th+Math.atan2(D[1],D[0])-Math.round((Math.atan2(D[1],D[0]))/6.2832)*6.2832,pan=-(T(lead,0).th)*f/.3;
+ let[,,,tr,ts,g1,g2]=SEA[se];const dirt=Q.sf==='ダ',gr=[g1,g2];if(dirt){g1=q.wet>1?'#8d6a48':'#bd9467';g2=q.wet>1?'#866443':'#b68d60'}
+ if(hor>4)land(c,w,h,0,se,hor,{v:Q.v,px:9,fc:pan,wet:q.wet,yaw:0});
+ c.fillStyle=gr[1];c.fillRect(0,Math.max(0,hor-1),w,h);
+ const a0=Math.floor((lead-150)/12)*12,a1=lead+S0.a+40,at=(s,o,z=0)=>{const p=T(s,o);return V(p.x,p.y,z)};
+ // 内馬場の植え込み（曲がるにつれて回り込む）
+ for(let s=a0;s<a1+60;s+=12){const i=Math.round(s/12),v=at(s,-17-h1(i)*16,1);if(v[2]<6)continue;const p=J(v),R=f/v[2]*(1.5+h1(i+40)*1.6);if(p[0]<-R||p[0]>w+R||R<1)continue;c.fillStyle=ts;c.beginPath();c.ellipse(p[0]+R*.16,p[1]-R*.2,R*1.1,R*.86,0,0,7);c.fill();c.fillStyle=tr;c.beginPath();c.ellipse(p[0]-R*.08,p[1]-R*.34,R*.98,R*.72,0,0,7);c.fill()}
+ // 馬場：12mごとの刈り目
+ for(let s=a0;s<a1;s+=12){const m=Math.round(s/12)%2;for(let j=0;j<2;j++){const x=s+j*6,y=x+6.3;poly([at(x,0),at(y,0),at(y,30),at(x,30)],m?g1:g2)}}
+ if(dirt)for(let s=a0;s<a1;s+=12)poly([at(s,30),at(s+12.3,30),at(s+12.3,60),at(s,60)],gr[0]);
+ const rail3=o=>{for(const[z,lw,col]of[[0,.2,'rgba(8,40,20,.28)'],[1.1,.13,'#fff']])for(let s=a0;s<a1;s+=6){const a=at(s,o,z),b=at(s+6,o,z);if(a[2]<N||b[2]<N)continue;const p=J(a),v=J(b);c.strokeStyle=col;c.lineWidth=Math.max(1,f/p[2]*lw);c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(v[0],v[1]);c.stroke();if(z){const t=J(at(s,o,0));c.lineWidth=Math.max(.8,f/p[2]*.09);c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(t[0],t[1]);c.stroke()}}};
+ c.lineCap='round';rail3(30);rail3(0);
+ for(let m=200;m<d;m+=200){const s=d-m;if(s<lead-130||s>a1)continue;const v=at(s,-.7,0),t=at(s,-.7,3.1);if(v[2]<4)continue;const p=J(v),b=J(t),R=Math.max(3,f/v[2]*.55);c.strokeStyle='#fff';c.lineWidth=R*.32;c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(b[0],b[1]);c.stroke();c.fillStyle=m%400?'#d3222a':'#10271d';c.beginPath();c.arc(b[0],b[1],R,0,7);c.fill();if(R>6){c.fillStyle='#fff';c.font=`700 ${R*1.35}px "Barlow Condensed",sans-serif`;c.textAlign='center';txt(c,m/200,b[0],b[1]+R*.45)}}
+ // 馬：遠い順
+ const L=hs.map(z=>{const o=1.4+z.lane/Math.max(1,nL-1)*Math.min(13,nL*1.02),p=T(xr(z),o),v=V(p.x,p.y,0);return{z,p,v}}).filter(x=>x.v[2]>3).sort((a,b)=>b.v[2]-a.v[2]),lab=[];
+ for(const{z,p,v}of L){const s=J(v),k=f/v[2]*.024;if(s[0]<-130*k||s[0]>w+130*k)continue;
+  const dx=p.x-e.x,dy=p.y-e.y,q2=Math.hypot(dx,dy),ux=dx/q2,uy=dy/q2,hx=Math.cos(p.th),hy=Math.sin(p.th),fx=hx*uy-hy*ux,fz=hx*ux+hy*uy,sp=S0.h/Math.hypot(q2,S0.h);
+  if(z.v>10&&k>.28){c.fillStyle=dirt?'rgba(226,196,156,.6)':'rgba(235,240,215,.5)';for(let i=0;i<3;i++){const a=(z.ph*.7+i*2.1)%6.28/6.28;c.beginPath();c.arc(s[0]-(44+a*42)*k*fx,s[1]-(a*13+(-44-a*42)*fz*sp*-1*-1)*k,(1-a)*4.5*k,0,7);c.fill()}}
+  horse3(c,s[0],s[1],k,fx,fz,sp,z.ph,z,p.cv?-.13:0);if(z.pid||z===q.me)lab.push([z,s[0]+30*k*fx,s[1]-(128+30*fz*sp)*k])}
+ for(const[z,x,y0]of lab){const y=y0+Math.sin(q.clock*6)*2;c.fillStyle=z.oc||(z===q.me&&z.me?'#d3222a':'#10271d');c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.moveTo(x,y);c.lineTo(x-8,y-12);c.lineTo(x+8,y-12);c.closePath();c.stroke();c.fill();if(z.on){c.font='900 13px "Zen Kaku Gothic New",sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#fff';c.save();c.translate(x,y-16);c.scale(FL,1);c.strokeText(z.on,0,0);c.fillText(z.on,0,0);c.restore()}}
+ const mv=L.find(x=>x.z===q.me);return mv?J(mv.v)[0]:-99}
+
+/* ===== 実況の文：場面ごとに言い方を並べ、最近使った文は避ける =====
+   n=注目馬 l=先頭 a=2番手 p=番手 g=リード f=1番人気 q=1番人気の番手 x=人気 z=最後方 w=馬場 s=脚質 r=レース名 o,o2=馬主 */
+const SAY={
+ pre:['ゲートが開くのを待っています','各馬、ゲートに収まりました','係員が離れて、まもなくスタートです','場内が静まります。まもなくスタート'],
+ preG:[v=>`${v.r}、まもなくスタートです！`,v=>`大歓声の中、${v.r}の発走です！`,v=>`いよいよ${v.r}。ゲートに収まりました`],
+ a:[v=>`スタートしました！　${v.n}は${v.s}の構え`,v=>`ゲートが開いた！　${v.n}は${v.s}の競馬`,v=>`さあスタート！　${v.n}、まずは${v.s}の形`,v=>`一斉に飛び出しました！　${v.n}は${v.s}で`,v=>`スタートです！　${v.n}の${v.s}策はどうか`],
+ aG:[v=>`${v.r}、スタートしました！`,v=>`さあ始まった${v.r}！　${v.n}は${v.s}の構え`,v=>`${v.r}のゲートが開いた！`],
+ late:[v=>`${v.n}は行き脚がつきません`,v=>`${v.n}、前半は離れた位置になりました`,v=>`${v.n}は置かれ気味。慌てず運びたいところ`],
+ w:[v=>`${v.n}、前が壁！　進路がない！`,v=>`${v.n}は前が詰まった！　抜け出せるか`,v=>`${v.n}、行き場がない！　外に出せるか`,v=>`${v.n}、馬群に閉じ込められた！`],
+ e:[v=>`直線に向いた！　先頭は${v.l}！`,v=>`さあ最後の直線！　${v.l}が先頭！`,v=>`直線コースに入った！　先頭${v.l}！`,v=>`勝負の直線！　${v.l}が引っ張る！`,v=>`${v.l}を先頭に、直線を向いた！`],
+ s:['坂を駆け上がる！','最後の坂に差しかかる！','さあ、坂の上り！　脚色はどうだ！','苦しい上り坂！　ここが勝負どころ！'],
+ c4:[v=>`第4コーナー、先頭は${v.l}`,v=>`4コーナーを回る！　先頭は${v.l}`,v=>`4コーナーで${v.l}が先頭。後続も続く`,v=>`${v.l}が先頭で4コーナーへ！`],
+ c3l:['第3コーナーへ。縦長の展開です','3コーナー、馬群は縦に長く伸びています','3コーナーへ。前と後ろの差が開いています'],
+ c3:['第3コーナーへ。馬群が詰まってきました','3コーナー、馬群がひと固まりに','3コーナーへ。各馬の間隔が詰まります','さあ3コーナー、ペースが上がりそうです'],
+ c3a:[v=>`${v.l}が離して3コーナーへ`,v=>`3コーナー、${v.l}が大きく前に出ています`,v=>`${v.l}の後ろは${v.g}開いて、3コーナーへ`],
+ k:[v=>`${v.n}、行きたがっています。掛かり気味`,v=>`${v.n}は折り合いを欠いています`,v=>`${v.n}、騎手がなだめています`,v=>`${v.n}は力んで走っています`],
+ up:[v=>`${v.n}が順位を上げていきます！`,v=>`${v.n}が動いた！　ぐんぐん上がる！`,v=>`${v.n}、まくっていきます！`,v=>`${v.n}が前との差を詰めてきた！`,v=>`ここで${v.n}が進出を開始！`],
+ dn:[v=>`${v.n}は順位を下げています`,v=>`${v.n}はじわじわと後ろへ`,v=>`${v.n}、他馬に先を行かれます`],
+ dnT:[v=>`${v.n}は苦しい、後退していきます`,v=>`${v.n}の手応えが怪しい！`,v=>`${v.n}、ついていけない！`],
+ f1:[v=>`${v.n}が抜け出した！　リードは${v.g}！`,v=>`${v.n}が突き放す！　差は${v.g}！`,v=>`${v.n}が前に出た！　${v.g}のリード！`],
+ f1b:[v=>`${v.n}、独走だ！　${v.g}のリード！`,v=>`これは強い！　${v.n}が${v.g}離した！`,v=>`${v.n}、後ろを大きく離した！`],
+ f6b:[v=>`${v.l}、独走態勢！　${v.g}のリード！`,v=>`${v.l}が大きく離した！　差は${v.g}！`],
+ f2:[v=>`${v.l}と${v.a}！　並んだ、並んだ！`,v=>`${v.l}か、${v.a}か！　2頭の争い！`,v=>`${v.a}が${v.l}に並びかける！`,v=>`${v.l}、${v.a}、どちらも譲らない！`,v=>`大接戦！　${v.l}と${v.a}！`],
+ f3a:[v=>`${v.n}先頭！　${v.a}が迫る！`,v=>`${v.n}逃げ込みを図る！　${v.a}が追う！`,v=>`${v.n}、粘れるか！　後ろから${v.a}！`,v=>`先頭${v.n}！　${v.a}の脚色がいい！`],
+ f3:[v=>`${v.n}先頭！　押し切れるか！`,v=>`${v.n}が先頭！　脚色は衰えない！`,v=>`${v.n}、まだ伸びる！`,v=>`先頭は${v.n}！　このまま行けるか！`],
+ f4:[v=>`${v.n}が伸びてくる！　現在${v.p}番手！`,v=>`${v.n}が来た！　${v.p}番手まで上がった！`,v=>`${v.n}の末脚！　前まで届くか！`,v=>`${v.n}が追い込んでくる！`],
+ f5t:[v=>`${v.n}は脚が上がった。${v.p}番手`,v=>`${v.n}、もう余力がない！`,v=>`${v.n}は苦しくなった`],
+ f5:[v=>`${v.n}は${v.p}番手、伸びを欠く`,v=>`${v.n}、前との差が詰まらない`,v=>`${v.n}は${v.p}番手。もうひと伸びが欲しい`],
+ f6:[v=>`${v.l}が抜け出した！　リードは${v.g}！`,v=>`${v.l}が後続を突き放す！`],
+ f7a:[v=>`先頭は${v.l}！　${v.a}が迫る！`,v=>`${v.l}を${v.a}が追い詰める！`,v=>`${v.a}がぐんぐん迫る！　先頭${v.l}！`],
+ f7:[v=>`先頭は${v.l}！　2番手に${v.a}！`,v=>`${v.l}が先頭！　${v.a}が続く！`,v=>`先頭${v.l}、食い下がる${v.a}！`],
+ f8:[v=>`1番人気${v.f}、まだ${v.q}番手！`,v=>`1番人気${v.f}が伸びてこない！`,v=>`どうした1番人気${v.f}！　${v.q}番手だ！`],
+ f9:[v=>`${v.x}番人気${v.l}が先頭！　波乱の予感！`,v=>`なんと先頭は${v.x}番人気の${v.l}！`,v=>`${v.x}番人気${v.l}が夢を見せる！`],
+ ri:[v=>`${v.o}さんと${v.o2}さんの馬が並んだ！`,v=>`${v.o}さん対${v.o2}さん、馬体を並べる！`,v=>`譲れない！　${v.o}さんと${v.o2}さんの争い！`],
+ rm:[v=>`${v.o}さんと${v.o2}さんの馬が近くを走ります`,v=>`${v.o}さんの馬のそばに、${v.o2}さんの馬`],
+ m1a:[v=>`${v.n}が先頭に立って引っ張ります`,v=>`${v.n}がハナを切ってレースを進めます`,v=>`先頭は${v.n}。自分のペースに持ち込めるか`,v=>`${v.n}が馬群を引き連れています`],
+ m1b:[v=>`${v.n}は${v.p}番手、好位です`,v=>`${v.n}は前を見る形で${v.p}番手`,v=>`${v.n}は${v.p}番手。いい位置です`,v=>`${v.n}、${v.p}番手で流れに乗っています`],
+ m1c:[v=>`${v.n}は${v.p}番手、中団を追走`,v=>`${v.n}は中団。${v.p}番手で我慢の競馬`,v=>`${v.n}は馬群の中、${v.p}番手`,v=>`${v.n}は${v.p}番手から前をうかがいます`],
+ m1d:[v=>`${v.n}は${v.p}番手、後方で脚をためます`,v=>`${v.n}は後方、じっくり構えて${v.p}番手`,v=>`${v.n}は後ろから${v.p}番手。直線に懸ける`,v=>`${v.n}は${v.p}番手。前は遠いが、どうか`],
+ m2:[v=>`先頭は${v.l}、2番手に${v.a}`,v=>`${v.l}が引っ張り、${v.a}が続きます`,v=>`前は${v.l}と${v.a}`,v=>`逃げる${v.l}、マークする${v.a}`,v=>`隊列は${v.l}、${v.a}の順`],
+ m3:[v=>`1番人気${v.f}は${v.q}番手`,v=>`注目の1番人気${v.f}は、${v.q}番手の位置`,v=>`支持を集めた${v.f}は${v.q}番手`,v=>`人気の${v.f}、いまは${v.q}番手`],
+ m4:[v=>`先頭から最後方まで${v.g}馬身ほど`,v=>`前から後ろまで、およそ${v.g}馬身`,v=>`馬群の長さは${v.g}馬身ほどです`],
+ m5:[v=>`${v.l}と${v.a}が後ろを離しています`,v=>`前の2頭が飛ばしています`,v=>`${v.l}、${v.a}の2頭が抜けた形です`],
+ m6:[v=>`最後方に${v.z}`,v=>`最後方からは${v.z}`,v=>`しんがりは${v.z}。じっと待ちます`],
+ wx:[v=>`${v.w}の馬場。力のいる競馬です`,v=>`足元は${v.w}。スタミナも問われます`,v=>`${v.w}の馬場を各馬どうこなすか`],
+ st:[v=>`${v.g}連勝中の${v.n}は、いま${v.p}番手`,v=>`${v.n}、${v.g}連勝の勢いは本物か`,v=>`目下${v.g}連勝の${v.n}、${v.p}番手です`],
+ gx:[v=>`${v.r}の栄冠はどの馬に`,v=>`大一番${v.r}、各馬が仕掛けを待ちます`,v=>`${v.r}、じりじりとした流れです`],
+ h2:['並んでゴールイン！　際どい勝負、写真判定です','ほとんど同時にゴール！　写真判定です','これは分からない！　写真判定になりました','鼻面を並べてゴールイン！　写真判定へ'],
+ h:[v=>`${v.l}が1着でゴールイン！`,v=>`${v.l}、先頭でゴールイン！`,v=>`勝ったのは${v.l}！`],
+ hf:[v=>`${v.l}が押し切ってゴールイン！`,v=>`直線、先頭を譲らず${v.l}が1着！`,v=>`粘った、粘った！　${v.l}が1着！`],
+ hs:[v=>`${v.l}が差し切ってゴールイン！`,v=>`最後に前をとらえた！　${v.l}が1着！`,v=>`豪快な差し切り！　${v.l}が1着！`],
+ hx:[v=>`大波乱！　${v.x}番人気${v.l}が1着！`,v=>`なんと${v.x}番人気！　${v.l}が1着！`],
+ h1:[v=>`1番人気${v.l}、期待にこたえて1着！`,v=>`強い！　1番人気${v.l}が1着でゴール！`],
+ hG:[v=>`${v.l}、${v.r}を制しました！`,v=>`${v.r}の勝者は${v.l}！`]};
+const SAID=[]; // 最近使った文（別のレースにもまたがって覚える）
+function sayOf(k,v){const L=SAY[k],i=L.map((_,i)=>i),fr=i.filter(j=>!SAID.includes(k+j)),j=pick(fr.length?fr:i.filter(j=>k+j!==SAID.findLast?.(x=>x.replace(/\d+$/,'')===k))||i)??0;SAID.push(k+j);if(SAID.length>70)SAID.shift();const t=L[j];return typeof t==='function'?t(v):t}
+
 function runRace(race,f){
  const Q=race.c,s=mkSim(f,race),me=f.find(h=>h.me),el=$('#race'),cv=$('#rc');el.classList.add('on');cancelAnimationFrame(amb);wake();
- FL=Q.dir==='右'?-1:1;$('#rn').textContent=race.n;$('#rs').textContent=`${Q.v} ${Q.sf==='芝'?'芝':'ダート'}${race.d}m ${Q.io==='直線'?'直線':Q.dir+Q.io}　${WET[race.wet]}　${me.jn}騎手`;const say=t=>$('#say').textContent=t;say('ゲートが開くのを待っています');
+ FL=Q.dir==='右'?-1:1;$('#rn').textContent=race.n;$('#rs').textContent=`${Q.v} ${Q.sf==='芝'?'芝':'ダート'}${race.d}m ${Q.io==='直線'?'直線':Q.dir+Q.io}　${WET[race.wet]}　${me.jn}騎手`;const say=t=>$('#say').textContent=t;say(sayOf(race.g>=5?'preG':'pre',{r:race.n}));
  /* 実況：今の状況から文を選び、文が事実でなくなったら言い直す。ok=その文が今も正しいか */
  const said={},Sg=Math.min(Q.str+90,Q.lap*.4),arc=(Q.lap-2*Sg)/2,c3=Q.io==='直線'?-1:Q.str+arc,c4=Q.str+arc*.45;let cu=null,nx=0,rot=0,lastS='',at0=0;const ph=[];
  const put=(k,t,ok,h=1.9)=>{said[k]=1;cu={k,ok};nx=clock+h/Math.sqrt(spd);if(t!==lastS){lastS=t;at0=clock;say(t)}};
  const len=m=>m<.8?'わずか':m<1.7?'半馬身':m<3.2?'1馬身':Math.round(m/2.4)+'馬身';
+ let eL=null,eO=null;const rG=race.g>=5,wR=(()=>{let n=0;if(me.me)for(const x of[...G.h.rec].reverse()){if(x.p!==1)break;n++}return n})(); // eL=直線入口の先頭, eO=その時の並び, wR=連勝数
  function talk(o,L,rem,pos){
-  const g=L.x-o[1].x,rk=z=>()=>order().indexOf(z)+1,mk=rk(me),is=z=>()=>order()[0]===z,A=o[1];
+  const g=L.x-o[1].x,rk=z=>()=>order().indexOf(z)+1,mk=rk(me),is=z=>()=>order()[0]===z,A=o[1],fv=f.find(z=>z.pop===1),fp=o.indexOf(fv)+1,V=x=>({n:me.n,l:L.n,a:A.n,p:pos,g:len(g),f:fv.n,q:fp,x:L.pop,z:o.at(-1).n,w:WET[race.wet],s:STY[me.style],r:race.n,...x});
+  const P=(k,ok,h,x,id=k)=>put(id,sayOf(k,V(x)),ok,h);
   if(L.fin){const gp=A.fin?A.fin-L.fin:s.t-L.fin+(s.d-A.x)/Math.max(8,A.v);if(!A.fin&&gp<.07)return;const cl=A.fin&&gp*1680<48;
-   if(cl){if(!said.h2)put('h2','並んでゴールイン！　際どい勝負、写真判定です',()=>1,9)}else if(!said.h2&&!said.h)put('h',L.me?`${me.n}、1着でゴールイン！`:`${L.n}が1着でゴールイン！`,()=>1,9);return}
+   if(cl){if(!said.h2)P('h2',()=>1,9)}else if(!said.h2&&!said.h){const b=eO?eO.indexOf(L):-1,K=[];if(L.pop>=8)K.push('hx','hx');else if(L.pop===1)K.push('h1');if(eL===L&&!said.ld)K.push('hf');else if(b>3)K.push('hs');if(rG)K.push('hG');P(pick(K.length&&rnd()<.85?K:['h']),()=>1,9,{},'h')}return}
+  if(eL&&L!==eL)said.ld=1; // 直線で先頭が入れ替わった
   ph.push([clock,pos]);while(ph.length>1&&clock-ph[0][0]>.8)ph.shift();const tr=pos-ph[0][1],dw=clock-at0; // tr=直前0.8秒の順位の動き
+  if(rem<Q.str&&!eO){eO=[...o];eL=L}
   if(dw<.65&&said.a&&!(me.bt>.25&&!said.w))return;
-  const stale=cu&&cu.ok&&!cu.ok(),ev=(k,c,t,ok,h)=>{if(!said[k]&&c){put(k,t,ok,h);return 1}};
+  const stale=cu&&cu.ok&&!cu.ok(),ev=(k,c,t,ok,h,x)=>{if(!said[k]&&c){P(t,ok,h,x,k);return 1}};
   // 一度だけの場面
-  if(ev('a',s.t>.4,`スタートしました！　${me.n}は${STY[me.style]}の構え`,()=>1,1.8))return;
-  if(ev('w',me.bt>.25&&me.bt<2.4&&!me.fin,`${me.n}、前が壁！　進路がない！`,()=>me.bt<2.6,1.3))return;
-  if(ev('e',rem<Q.str&&Q.io!=='直線',`直線に向いた！　先頭は${L.n}！`,is(L),1.5))return;
-  if(ev('s',Q.sl&&rem<Q.sl[0]-8&&rem>Q.sl[1]+20&&said.e,'坂を駆け上がる！',()=>s.d-order()[0].x>Q.sl[1],1.1))return;
-  if(ev('c4',c3>0&&rem<c4&&rem>Q.str+30&&said.c3,`第4コーナー、先頭は${L.n}`,is(L),1.6))return;
-  if(ev('c3',c3>0&&rem<c3&&rem>c4,L.x-o.at(-1).x>32?'第3コーナーへ。縦長の展開です':'第3コーナーへ。馬群が詰まってきました',()=>s.d-order()[0].x>c4,1.7))return;
-  if(ev('k',me.kak&&s.t>9&&!me.run,`${me.n}、行きたがっています。掛かり気味`,()=>!me.run,1.9))return;
+  if(ev('a',s.t>.4,rG?'aG':'a',()=>1,1.8))return;
+  if(ev('late',s.t>3&&s.t<8&&me.style<2&&L.x-me.x>6.5,'late',()=>order()[0].x-me.x>4,1.6))return;
+  if(ev('w',me.bt>.25&&me.bt<2.4&&!me.fin,'w',()=>me.bt<2.6,1.3))return;
+  if(ev('e',rem<Q.str&&Q.io!=='直線','e',is(L),1.5))return;
+  if(ev('s',Q.sl&&rem<Q.sl[0]-8&&rem>Q.sl[1]+20&&said.e,'s',()=>s.d-order()[0].x>Q.sl[1],1.1))return;
+  if(ev('c4',c3>0&&rem<c4&&rem>Q.str+30&&said.c3,'c4',is(L),1.6))return;
+  if(ev('c3',c3>0&&rem<c3&&rem>c4,g>9?'c3a':L.x-o.at(-1).x>32?'c3l':'c3',()=>s.d-order()[0].x>c4,1.7))return;
+  if(ev('k',me.kak&&s.t>9&&!me.run,'k',()=>!me.run,1.9))return;
   if(!stale&&clock<nx)return;
   if(clock<.9)return;
   // 順位が大きく動いている時は、番手を読まずに流れを伝える
-  if(Math.abs(tr)>=2&&!(cu?.k==='tr'&&!stale&&clock<nx)){const up=tr<0;return put('tr',up?`${me.n}が順位を上げていきます！`:me.tired>.2?`${me.n}は苦しい、後退していきます`:`${me.n}は順位を下げています`,()=>1,1.4)}
+  if(Math.abs(tr)>=2&&!(cu?.k==='tr'&&!stale&&clock<nx))return P(tr<0?'up':me.tired>.2?'dnT':'dn',()=>1,1.4,{},'tr');
+  // 近くを走る別の馬主の馬（オンライン）
+  const rv=f.find(z=>z.pid&&me.pid&&z.pid!==me.pid&&z.on&&me.on&&Math.abs(z.x-me.x)<1.3&&!z.fin),rx=rv&&{o:me.on,o2:rv.on},ro=()=>Math.abs(rv.x-me.x)<2.4;
   // 直線の攻防
   if(rem<Math.min(Q.str,360)&&(said.e||Q.io==='直線')){const mv=me.v-L.v,mg=L.x-me.x,h=1.15;
-   if(pos===1&&g>3&&me.v>=A.v-.15)return put('f1',`${me.n}が抜け出した！　リードは${len(g)}！`,()=>{const q=order();return q[0]===me&&q[0].x-q[1].x>2.4},h);
-   if(g<.9)return put('f2',`${L.n}と${A.n}！　並んだ、並んだ！`,()=>{const q=order();return q[0].x-q[1].x<1.5&&(q[0]===L||q[0]===A)},h);
-   if(pos===1)return put('f3',A.v>me.v+.1?`${me.n}先頭！　${A.n}が迫る！`:`${me.n}先頭！　押し切れるか！`,is(me),h);
-   if(rot++%2===0&&pos<9){if(mv>.06&&mg<20)return put('f4',`${me.n}が伸びてくる！　現在${pos}番手！`,()=>mk()===pos&&me.v>order()[0].v,h);if(mv<-.25)return put('f5',me.tired>.25?`${me.n}は脚が上がった。${pos}番手`:`${me.n}は${pos}番手、伸びを欠く`,()=>mk()===pos&&me.v<order()[0].v,h)}
-   if(g>3)return put('f6',`${L.n}が抜け出した！　リードは${len(g)}！`,()=>{const q=order();return q[0]===L&&q[0].x-q[1].x>2.4},h);
-   return put('f7',A.v>L.v+.1?`先頭は${L.n}！　${A.n}が迫る！`:`先頭は${L.n}！　2番手に${A.n}！`,()=>{const q=order();return q[0]===L&&q[1]===A},h)}
+   if(rv&&pos<9&&!said.ri)return P('ri',ro,h,rx);
+   if(L.pop>=9&&!said.f9&&rem<260)return P('f9',is(L),h);
+   if(fv!==me&&fp>5&&rem<240&&rem>90&&!said.f8)return P('f8',()=>order().indexOf(fv)+1===fp,h);
+   if(pos===1&&g>3&&me.v>=A.v-.15)return P(g>8?'f1b':'f1',()=>{const q=order();return q[0]===me&&q[0].x-q[1].x>2.4},h);
+   if(g<.9)return P('f2',()=>{const q=order();return q[0].x-q[1].x<1.5&&(q[0]===L||q[0]===A)},h);
+   if(pos===1)return P(A.v>me.v+.1?'f3a':'f3',is(me),h,{},'f3');
+   if(rot++%2===0&&pos<9){if(mv>.06&&mg<20)return P('f4',()=>mk()===pos&&me.v>order()[0].v,h);if(mv<-.25)return P(me.tired>.25?'f5t':'f5',()=>mk()===pos&&me.v<order()[0].v,h,{},'f5')}
+   if(g>3)return P(g>8?'f6b':'f6',()=>{const q=order();return q[0]===L&&q[0].x-q[1].x>2.4},h);
+   return P(A.v>L.v+.1?'f7a':'f7',()=>{const q=order();return q[0]===L&&q[1]===A},h,{},'f7')}
   // 道中
-  const where=pos===1?`${me.n}が先頭に立って引っ張ります`:`${me.n}は${pos}番手${pos<4?'、好位です':pos>f.length-4?'、後方で脚をためます':'、中団を追走'}`,fv=f.find(z=>z.pop===1),fp=o.indexOf(fv)+1;
-  const c=[()=>put('m1',where,()=>mk()===pos),()=>put('m2',`先頭は${L.n}、2番手に${A.n}`,()=>{const q=order();return q[0]===L&&q[1]===A}),()=>fv===me?c[1]():put('m3',`1番人気${fv.n}は${fp}番手`,()=>order().indexOf(fv)+1===fp),()=>put('m4',`先頭から最後方まで${Math.round((L.x-o.at(-1).x)/2.4)}馬身ほど`,()=>{const q=order();return Math.abs((q[0].x-q.at(-1).x)-(L.x-o.at(-1).x)-0)<9999&&s.d-q[0].x>c3})];
-  if(stale&&cu.k==='m1')return c[0]();if(stale&&cu.k==='m2')return c[1]();
-  c[[1,0,2,0,rem>c3+130?3:1][rot++%5]]()}
+  const m1=()=>P(pos===1?'m1a':pos<4?'m1b':pos>f.length-4?'m1d':'m1c',()=>mk()===pos,undefined,{},'m1'),m2=()=>P('m2',()=>{const q=order();return q[0]===L&&q[1]===A}),bk=o.at(-1);
+  const m3=()=>fv===me?m2():P('m3',()=>order().indexOf(fv)+1===fp),m4=()=>P('m4',()=>s.d-order()[0].x>c3,undefined,{g:Math.round((L.x-bk.x)/2.4)});
+  if(stale&&cu.k==='m1')return m1();if(stale&&cu.k==='m2')return m2();
+  // 一度ずつはさむ話題
+  const X=[];if(o[2]&&A.x-o[2].x>5&&L.x-A.x<5&&!said.m5)X.push(()=>P('m5',()=>{const q=order();return q[1].x-q[2].x>3}));if(bk!==me&&!said.m6&&rem>c3+60)X.push(()=>P('m6',()=>order().at(-1)===bk));if(race.wet>1&&!said.wx)X.push(()=>P('wx',()=>1));if(wR>=2&&!said.st)X.push(()=>P('st',()=>mk()===pos,undefined,{g:wR}));if(rG&&!said.gx&&rem>c3+60)X.push(()=>P('gx',()=>1));if(rv&&!said.rm)X.push(()=>P('rm',ro,undefined,rx));
+  if(X.length&&rot%2){rot++;return pick(X)()}
+  [m1,m2,m3,m2,rem>c3+130?m4:m1][rot++%5]()}
  let rc=null,cs=0,yaw=0,cam0=null,last=0,wait=.8,acc=0,cam=null,coff=0,zoom=1,spd=1,end=0,beat=0,over=0,clock=0;const order=()=>[...f].sort((a,b)=>(a.fin||1e9)-(b.fin||1e9)||b.x-a.x);
  const se=seaOf(yOf(race.a));
  R={skip(){while(s.left)tick(s);done()},speed(){spd=spd===1?2:spd===2?4:1;$('#bspd').textContent=`速さ ${spd}倍`}};$('#bspd').textContent='速さ 1倍';
@@ -709,21 +866,23 @@ function runRace(race,f){
    const Lx=xr(L),w0=clamp(xr(me)*.6+Lx*.4,Lx-(w*.45)/p0,Lx),want=w0+(Lx-1.5-w0)*u2,tgt=L.fin?s.d-1.5:want;if(cam==null)cam=tgt;else if(L.fin)cam+=(tgt-cam)*Math.min(1,rt*5);else{coff+=(tgt-Lx-coff)*Math.min(1,rt*4);cam=Lx+coff}
    // いまの区間がコーナーか（入口と出口は45mかけて曲がり始める）
    const um=((Q.str-(s.d-cam))%Q.lap+Q.lap)%Q.lap,rp=(a,b)=>clamp(Math.min(um-a,b-um)/45+.5,0,1);cs=Q.io==='直線'?0:Math.max(rp(Sg,Sg+arc),rp(2*Sg+arc,Q.lap));if(um<22)cs=Math.max(cs,.5-um/45);cs=cs*cs*(3-2*cs);
-   if(cam0!=null)yaw+=Math.max(0,cam-cam0)*cs;cam0=cam;BD=cs*clamp(6200/(arc/Math.PI),25,42)*(h/420);
-   const ox=cam*px-w*.66;rc=rc==null?ox:rc+(cam-(frame.c??cam))*px;frame.c=cam;land(c,w,h,ox,se,hor,{v:Q.v,px,fc:cam*10.5,rc,stand:(s.d-330-cam)*5.8+w*.66,sw:330*5.8+420,ex:rem<400?clock:0,dirt:Q.sf==='ダ',wet:race.wet,yaw});
+   if(cam0!=null)yaw+=Math.max(0,cam-cam0)*cs;cam0=cam;BD=0;
+   const ox=cam*px-w*.66;rc=rc==null?ox:rc+(cam-(frame.c??cam))*px;frame.c=cam;
+   const nL=f.length;f.forEach((z,i)=>{const near=o.filter(q=>q!==z&&Math.abs(q.x-z.x)<5).length;const tl=rem<480?i*.62+nL*.3*(1-z.style/3)*.4+1.5:Math.min(nL-1,near*1.15+z.style*.8+(i%3)*.8);const tk=z.bt>0&&z.bt<2.6&&z.fr?z.fr.lane+.2:z.me&&z.path===0?Math.min(tl,rem<480?2:.6):z.me&&z.path===2?Math.max(tl,nL*.72):tl;z.lane+=(clamp(tk,0,nL-1)-z.lane)*rt*(s.t<3?0:.8);z.ph+=rt*(wait>0?0:13.5*Math.max(.35,z.v/17))*(spd>1?1.25:1);if(z.fin&&z.gl===undefined){z.gl=z.lane;z.gp=z.ph}}); // gl,gp=ゴールした瞬間の内外と脚の形。決勝写真に使う
+   const sh=shotOf(Q,rem,s.t,wait);let xm;if(sh)xm=camDraw(c,w,h,sh,{Q,d:s.d,lead:Lx,hs:f,xr,nL,se,wet:race.wet,clock,me});else{
+   land(c,w,h,ox,se,hor,{v:Q.v,px,fc:cam*10.5,rc,stand:(s.d-330-cam)*5.8+w*.66,sw:330*5.8+420,ex:rem<400?clock:0,dirt:Q.sf==='ダ',wet:race.wet,yaw});
    const X=m=>m*px-ox,top=hor+44,bot=h-34;
    for(let m=200;m<s.d;m+=200){const x=X(s.d-m);if(x>-20&&x<w+20){const by=bend(x,w);c.save();c.translate(0,by);c.fillStyle='#fff';c.fillRect(x-2,hor-26,4,42);c.fillStyle=m%400?'#d3222a':'#10271d';c.beginPath();c.arc(x,hor-30,11,0,7);c.fill();c.fillStyle='#fff';c.font='700 14px "Barlow Condensed",sans-serif';c.textAlign='center';txt(c,m/200,x,hor-25);c.restore()}}
    const gx=X(s.d);if(gx>-60&&gx<w+60){c.fillStyle='#ffffffcc';c.beginPath();c.moveTo(gx,hor+14);c.lineTo(gx+5,hor+14);c.lineTo(gx-19,h);c.lineTo(gx-25,h);c.fill();c.fillStyle='#d3222a';c.fillRect(gx-2,hor-84,7,100);c.beginPath();c.arc(gx+1.5,hor-92,17,0,7);c.fill();c.fillStyle='#fff';c.font='900 12px "Zen Kaku Gothic New",sans-serif';c.textAlign='center';txt(c,'ゴール',gx+1.5,hor-88)}
    if(s.t<9){const x=X(0);c.fillStyle='#e6ece8';c.fillRect(x-70,hor-14,10,h-hor);c.fillStyle='#1c6b3f';c.fillRect(x-74,hor-26,60,16)}
-   const nL=f.length;f.forEach((z,i)=>{const near=o.filter(q=>q!==z&&Math.abs(q.x-z.x)<5).length;const tl=rem<480?i*.62+nL*.3*(1-z.style/3)*.4+1.5:Math.min(nL-1,near*1.15+z.style*.8+(i%3)*.8);const tk=z.bt>0&&z.bt<2.6&&z.fr?z.fr.lane+.2:z.me&&z.path===0?Math.min(tl,rem<480?2:.6):z.me&&z.path===2?Math.max(tl,nL*.72):tl;z.lane+=(clamp(tk,0,nL-1)-z.lane)*rt*(s.t<3?0:.8);z.ph+=rt*(wait>0?0:13.5*Math.max(.35,z.v/17))*(spd>1?1.25:1);if(z.fin&&z.gl===undefined){z.gl=z.lane;z.gp=z.ph}}); // gl,gp=ゴールした瞬間の内外と脚の形。決勝写真に使う
    [...f].sort((a,b)=>a.lane-b.lane).forEach(z=>{const u=z.lane/(nL-1),bf=1-u*.55,k=hk*(.78+u*.3),y0=top+(bot-top)*u,x=X(xr(z))-50*hk+(50*hk-90*k+2.5-24*(y0-hor-14)/(h-hor-14))*u2;if(x<-110||x>w+110)return;const y=y0+bend(x,w,bf);
     if(wait<=0&&z.v>10){c.fillStyle=Q.sf==='ダ'?'rgba(226,196,156,.6)':'rgba(235,240,215,.55)';for(let q=0;q<3;q++){const e=(z.ph*.7+q*2.1)%6.28/6.28;c.beginPath();c.arc(x-(40+e*46)*k,y-e*14*k,(1-e)*4.5*k,0,7);c.fill()}}
     if(BD>.5){c.save();c.translate(x,y);c.rotate(tilt(x,w,bf)*.85);c.transform(1,0,-.10*cs,1-.055*cs,0,0);horse(c,0,0,k,z.ph,z);c.restore()}else horse(c,x,y,k,z.ph,z,wait>0);
     if(z.me){c.fillStyle='#d3222a';c.beginPath();const ty=y-132*k+Math.sin(clock*6)*2;c.moveTo(x+4*k,ty);c.lineTo(x-8+4*k,ty-12);c.lineTo(x+8+4*k,ty-12);c.fill()}});
-   rail(c,w,h-20,rc*.9,1.5,.4);BD=0;
-   const xm=X(xr(me));if(xm<-10){c.fillStyle='#d3222a';c.fillRect(0,h*.62,96,30);c.fillStyle='#fff';c.font='900 14px "Zen Kaku Gothic New",sans-serif';c.textAlign='center';txt(c,`自分 ${pos}番手`,48,h*.62+20)}
+   rail(c,w,h-20,rc*.9,1.5,.4);xm=X(xr(me))}
+   if(xm<-10){c.fillStyle='#d3222a';c.fillRect(0,h*.62,96,30);c.fillStyle='#fff';c.font='900 14px "Zen Kaku Gothic New",sans-serif';c.textAlign='center';txt(c,`自分 ${pos}番手`,48,h*.62+20)}
    if(race.wet>1){c.strokeStyle='rgba(255,255,255,.4)';c.lineWidth=1;c.beginPath();for(let i=0;i<60;i++){const x=(h1(i)*w*1.3+clock*-260*(1+h1(i+7)))%w,y=(h1(i+20)*h+clock*700)%h;c.moveTo((x+w)%w,y);c.lineTo((x+w)%w-5,y+15)}c.stroke()}
-   c.restore();c.fillStyle='rgba(255,255,255,.86)';c.beginPath();c.roundRect?.(10,10,150,78,10);c.fill();plan(c,22,20,126,58,Q,[...f].sort((a,b)=>(a.me||0)-(b.me||0)));
+   c.restore();c.fillStyle='rgba(255,255,255,.86)';c.beginPath();c.roundRect?.(10,10,150,78,10);c.fill();plan(c,22,20,126,58,Q,[...f].sort((a,b)=>(a.me||0)-(b.me||0)));{const t=shotNm(Q,rem);if(t&&sh){c.font='900 13px "Zen Kaku Gothic New",sans-serif';c.textAlign='left';const W=c.measureText(t).width+18;c.fillStyle='#10271dd9';c.beginPath();c.roundRect?.(10,94,W,24,6);c.fill();c.fillStyle='#fff';c.fillText(t,19,111)}}
   }
   R.id=requestAnimationFrame(frame)}
  $('#ord').innerHTML='';R.id=requestAnimationFrame(frame)}
