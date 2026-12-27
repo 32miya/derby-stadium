@@ -346,7 +346,7 @@ const reach=T=>Math.round((70+1.6*T)/1.1*16.9/200)*200; // こなせる距離
 function start(foal,nm){
  const s=G.studs[G.ss],d=G.mares[G.sm];const id=nid();
  G.h={...foal,mz:mzOf(foal),mk:1,id,n:nm,ped:{id,n:nm,l:foal.line,s:cut(s.ped,4),d:cut(d.ped,4)},C:foal.P.map(p=>p*.62),dad:s.n,mom:d.n,rec:[],win:0,prize:0,g1:[],bond:{},sk:{},gr:0};
- G.t=0;G.act=3;G.did=[];G.plan=[];G.lv=1;G.fat=10;G.cond=3;G.inj=0;G.foals=null;G.log='入厩しました。半月に3本、調教を選びましょう。';G.bad=0;
+ G.t=0;G.act=3;G.did=[];G.plan=[];G.lv=1;G.fat=10;G.hd=0;G.cond=3;G.inj=0;G.foals=null;G.log='入厩しました。半月に3本、調教を選びましょう。';G.bad=0;
  const lv=Math.min(86,60+G.gen*2.6);
  const used=new Set(G.studs.map(x=>x.n));G.rivals=[0,1,2].map(i=>{const r=founder(lv+gauss()*3,i===2?'牝':'牡');r.n=r.ped.n=fresh(i===2?QUEENS:STARS,used);r.w=0;r.l=0;r.best=[1400,2000,2600][i];return r});
  G.scr='home';save()}
@@ -357,7 +357,7 @@ const MENU=[{n:'坂路',d:'スピード',g:[1,.1,.1,.3],f:6,sk:'坂巧者',st:'�
 const LV=['軽め','強め','一杯'],SKN=8;
 const has=(h,n)=>(h.sk?.[MENU.findIndex(m=>m.sk===n)]||0)>=SKN;
 function train(i,q=1,lv=G.lv??1){ // 1本の調教。q=タイミングの出来（1〜1.6）
- const h=G.h,m=MENU[i],p=[.6,1,1.5][lv],b=eff(h),P0=[...h.P],again=[1,.8,.65][Math.min(2,(G.did||[]).filter(x=>x===i).length)],o={i,q,up:[],msg:''};
+ const h=G.h,m=MENU[i],hd0=G.hd||0,p=[.6,1,1.5][lv],b=eff(h),P0=[...h.P],again=[1,.8,.65][Math.min(2,(G.did||[]).filter(x=>x===i).length)],o={i,q,up:[],msg:''};
  h.sk??={};(G.did??=[]).push(i);G.act--;
  if(m.g){const cm=.88+G.cond*.04;m.g.forEach((g,k)=>{if(!g)return;const e=p*q*again*cm*g;h.C[k]+=((h.P[k]-h.C[k])*.07+.12)*e;
    if(h.gr===undefined)h.gr=0;if(h.gr<14){const z=.045*e*(h.P[k]<95);h.P[k]+=z;h.gr+=z}h.C[k]=Math.min(h.C[k],h.P[k])});
@@ -368,17 +368,28 @@ function train(i,q=1,lv=G.lv??1){ // 1本の調教。q=タイミングの出来�
  if(i===6&&h.gs){h.gs=0;o.gs=1}
  if(m.sk){const x=h.sk[i]||0;h.sk[i]=x+(m.g?[.7,1,1.5][lv]*(.6+q*.4):1.3);if(x<SKN&&h.sk[i]>=SKN){o.learn=m;if(i===4)h.ap.d=Math.min(98,h.ap.d+12)}}
  const a=eff(h);AB.slice(0,4).forEach((n,k)=>{if(a[k]-b[k]>.04)o.up.push([n,b[k],a[k],h.P[k]-P0[k],h.P[k]])});
- G.bad=0;if(m.g&&hurt()){o.hurt=G.log;G.act=0}else G.log=o.learn?`特技「${o.learn.sk}」を覚えました！`:o.brk?`${o.brk}の素質が限界を超えました！`:o.up.length?`${m.n}：${o.up.map(u=>u[0]+' +'+(u[2]-u[1]).toFixed(1)).join('、')}`:o.msg;
+ G.bad=0;if(m.g&&lv===2)G.hd=Math.min(6,hd0+1);if(m.g&&hurt(lv===2?hard(h,G.fat,hd0,G.cond):0)){o.hurt=G.log;G.act=0}else G.log=o.learn?`特技「${o.learn.sk}」を覚えました！`:o.brk?`${o.brk}の素質が限界を超えました！`:o.up.length?`${m.n}：${o.up.map(u=>u[0]+' +'+(u[2]-u[1]).toFixed(1)).join('、')}`:o.msg;
  save();return o}
-function reco(d){const h=G.h;if(h.gs&&!(G.did||[]).includes(6))return 6;if(G.fat>=(d?40:46))return 8;if(G.cond<=2&&!(G.did||[]).includes(7))return 7;const w=[1.35,h.C[1]<(d?need(d)+6:40)?1.6:.75,1.1,.85],v=w.map((k,i)=>((h.P[i]-h.C[i])*.07+.12)*k),e=MENU.map((m,i)=>m.g?m.g.reduce((s,g,k)=>s+g*v[k],0)*[1,.8,.65][Math.min(2,(G.did||[]).filter(x=>x===i).length)]:0);return e.indexOf(Math.max(...e))}
+function skVal(h,i){ // 特技の値打ち（勝率への効きの実測）。得意作戦・馬場・スタミナの弱点・丈夫さ・性格で変える
+ const f=h.style<2;return[2.7,f?3.4:3.8,h.C[1]<48?2:.3,h.tmp===4?4:3.4,h.ap.d>=h.ap.t-6?5:h.ap.d>=52?1.5:.2,h.P[4]<45?4:2.5,f?11:9.5,Math.min(...TMP[h.tmp].fit)<=-2?1.6:.6][i]}
+/* おすすめの調教。d=目標の距離, near=目標が近い, lv=強さ。能力の伸びしろと、覚えかけの特技を同じ物差しで比べる */
+function reco(d,near,lv=G.lv??1){const h=G.h,did=G.did||[],a=abs(),n=i=>did.filter(x=>x===i).length;
+ if(h.gs&&!n(6))return 6;if(G.cond<=2&&!n(7))return 7;
+ const soon=d?near:races(a+1).some(x=>x.ok&&x.p>=1&&!x.up&&x.g>=3&&rfit(x)),cap=soon?34:52,tf=has(h,'タフネス')?.72:1; // 出走が近ければ疲れを残さない
+ const sk=.6*(a<48?[.8,1,1.2][h.grow]:1),goal=d?need(d)+6:h.P[1]>=62?54:44,v=[1.5,h.C[1]<goal?1.6:.6,1.1,.55].map((k,i)=>((h.P[i]-h.C[i])*.07+.12)*k);
+ let b=8,m=0;MENU.forEach((x,i)=>{if(i===8||i!==7&&G.fat+x.f*[.5,1,1.7][lv]*tf*fk(h)>cap)return;const u=h.sk?.[i]||0;
+  const z=(x.g?x.g.reduce((q,g,k)=>q+g*v[k],0)*[1,.8,.65][Math.min(2,n(i))]:0)+(x.sk&&u<SKN?sk*skVal(h,i)/Math.max(2,SKN-u):0)-(i===7?0:x.f*.01);if(z>m){m=z;b=i}});
+ return b}
 function nextTurn(){ // 半月を終える
  if(G.inj){G.inj--;G.fat=Math.max(0,G.fat-20*rk(G.h));G.bad=0;G.log=G.inj?`療養中です。復帰まであと${G.inj}ターン。`:'けがが治りました。調教を再開できます。'}
  else if(G.act>0)G.fat=Math.max(0,G.fat-6*G.act*rk(G.h));
  step()}
-function turn(rest,d){ // おまかせで半月
- G.bad=0;if(!G.inj&&G.plan.length)applyPlan(1.1);else if(!G.inj)while(G.act>0&&!G.bad)train(rest?8:reco(d),1.1,1);const b=G.bad,l=G.log;nextTurn();if(b){G.bad=1;G.log=l}}
-function hurt(){const p=hp(G.h,G.fat);if(rnd()<p){G.inj=3+ri(4);G.bad=1;G.cond=2;G.log=`脚を痛めました。${G.inj}ターン休みます。`;return 1}}
-function step(){G.t++;G.act=3;G.did=[];G.plan=[];G.money=Math.max(0,G.money-KEEP);G.fat=Math.max(0,G.fat-7*rk(G.h));const r=rnd();if(r<.2)G.cond++;else if(r<.4)G.cond--;if(G.fat>60)G.cond--;G.cond=clamp(G.cond,has(G.h,'折り合い')?2:1,5);save()}
+function turn(rest,d,near){ // おまかせで半月
+ G.bad=0;if(!G.inj&&G.plan.length)applyPlan(1.1);else if(!G.inj)while(G.act>0&&!G.bad)train(rest?8:reco(d,near,1),1.1,1);const b=G.bad,l=G.log;nextTurn();if(b){G.bad=1;G.log=l}}
+/* 一杯の危険：疲労(30から)・続けた本数n・調子の悪さcが重なるほど増え、丈夫さで減る。元気な馬の1本目は0。G.hd は続けた本数で、半月に1.5ずつ減る */
+const hard=(h,f,n,c)=>(Math.max(0,f-30)*.00165+n*.0066+Math.max(0,3-c)*.0132)*clamp(1.9-h.P[4]*.018,.25,1.8);
+function hurt(x=0){const p=Math.min(1,hp(G.h,G.fat)+x);if(rnd()<p){G.inj=3+ri(4);G.bad=1;G.cond=2;G.log=`脚を痛めました。${G.inj}ターン休みます。`;return 1}}
+function step(){G.t++;G.hd=Math.max(0,(G.hd||0)-1.5);G.act=3;G.did=[];G.plan=[];G.money=Math.max(0,G.money-KEEP);G.fat=Math.max(0,G.fat-7*rk(G.h));const r=rnd();if(r<.2)G.cond++;else if(r<.4)G.cond--;if(G.fat>60)G.cond--;G.cond=clamp(G.cond,has(G.h,'折り合い')?2:1,5);save()}
 /* ===== 出走のきまり（1人用とオンラインで共通）。金額は万円。目安の金額 BORDER を変えると、重賞の出やすさが変わる ===== */
 const YOUNG=34; // 3歳6月前半。ここまでは同い年だけで走り、2勝・3勝クラスがない
 const CLN=['未勝利','1勝クラス','2勝クラス','3勝クラス','オープン'];
@@ -442,7 +453,7 @@ const hp=(h,f)=>Math.max(0,f-52)/100*(1.25-h.P[4]/100)*(1+(.5-h.P[4]/100)*.6)*.2
 function risk(race){
  const h=G.h,tf=has(h,'タフネス');let f=G.fat,ok=1;if(race){f=Math.min(100,f+(tf?32:42)*fkR(h));return{f,p:hp(h,f)}}
  const L=G.act>0?G.plan.filter(s=>s.o===undefined||s.o===G.hi):[];
- for(const s of L){const m=MENU[s.i];f=clamp(f+m.f*(m.g?[.5,1,1.7][s.l]*(tf?.72:1)*fk(h):rk(h)),0,100);if(m.g)ok*=1-hp(h,f)}
+ let n=G.hd||0,cd=G.cond;for(const s of L){const m=MENU[s.i];f=clamp(f+m.f*(m.g?[.5,1,1.7][s.l]*(tf?.72:1)*fk(h):rk(h)),0,100);if(m.g){ok*=1-Math.min(1,hp(h,f)+(s.l===2?hard(h,f,n,cd):0));if(s.l===2)n=Math.min(6,n+1)}}
  return{f,p:L.length?1-ok:hp(h,f+6)}}
 const riskW=p=>p>=.06?['ng','危険']:p>=.012?['wn','注意']:['ok','安全'];
 const fatM=t=>{const q=risk(t===2),[c,w]=riskW(q.p),n=Math.round(G.fat),e=Math.round(q.f),ch=e!==n;return`<div><span class="fl"><span>疲労　${n}${ch?`→${e}`:''}</span><b class="rk ${c}">${t===2?'出走 ':''}${w}${c==='ok'?'':` ${Math.max(1,Math.round(q.p*100))}%`}</b></span><i class="fb"><s style="width:${q.f}%"></s><u style="width:${Math.min(G.fat,q.f)}%;background:${G.fat>52?'#ff6b61':G.fat>35?'#ffd34d':'#8fe0ab'}"></u></i></div>`};
@@ -469,11 +480,11 @@ function price(f,k,key){ // k=票の読み違いの大きさ。単勝控除率20
  const e=f.map(x=>Math.exp((x.q+x.nz*k)/5.4)),m=e.reduce((a,b)=>a+b,0);f.forEach((x,i)=>{x.p=Math.max(e[i]/m,.0016);x[key]=clamp(Math.round(8/x.p)/10,1.1,499)});
  [...f].sort((a,b)=>b.p-a.p).forEach((x,i)=>x.pop=i+1)}
 /* 強い牧場には強敵が集まる。fame=牧場の実績(0〜1)。いま走っている馬の勝ちは、次の代から数える */
-const FAMEUP={3:2,4:4.5,5:8,6:10},fame=()=>Math.min(1,(G.hall||[]).slice(0,3).reduce((s,x)=>s+(x.g1?.length||0),0)/9);
+const GUP=2.5,FAMEUP={3:2,4:4.5,5:8,6:10},fame=()=>Math.min(1,(G.hall||[]).slice(0,3).reduce((s,x)=>s+(x.g1?.length||0),0)/9);
 function field(r){
  const h=G.h,ag=ageOf(r.a),nn=r.g>=5?14:r.g>=3?12:10,f=[],m=Math.floor(yOf(r.a)/2)+1,w=rnd()-(m===6||m===7?.12:0);
  r.wet=w<.05?3:w<.15?2:w<.33?1:0;
- const lv=(r.lv||BASE[r.g])+(ag===2?-3:ag===3&&yOf(r.a)<12?-1:1)+(r.g>=3?Math.min(6,(G.gen-1)*.8)+fame()*FAMEUP[r.g]:Math.min(4,(G.gen-1)*.5));
+ const lv=(r.lv||BASE[r.g])+(ag===2?-3:ag===3&&yOf(r.a)<12?-1:1)+(r.g>=3?Math.min(6,(G.gen-1)*.8)+fame()*FAMEUP[r.g]+GUP:Math.min(4,(G.gen-1)*.5));
  const [S,T,A,Gu]=eff(h,r.a),c=1+(G.cond-3)*.02-Math.max(0,G.fat-35)*.0016;
  f.push({n:h.n,me:1,b:{S:S*c,T:T*c,A:A*c,G:Gu*c},sp:clamp((70-h.ap[r.c.sf==='芝'?'t':'d'])*.009,0,.4),style:h.style,coat:h.coat,mz:mzOf(h),push:1,path:1});
  if(r.g>=3&&r.c.sf==='芝')for(const v of G.rivals){if(v.sex==='牡'&&r.f)continue;
@@ -1000,7 +1011,7 @@ function photo(r,o,then){
 /* ===== 調教シーン：動く目印を中央で止める ===== */
 let GY=0;
 /* 調教の予定：半月の3本をまとめて決め、1回で行う。plan=[{i:メニュー,l:強さ}] */
-const nextReco=()=>{const d=G.did,f=G.fat;G.did=[...(d||[])];for(const s of G.plan){G.did.push(s.i);const m=MENU[s.i];G.fat=clamp(G.fat+m.f*(m.g?[.5,1,1.7][s.l]*fk(G.h):rk(G.h)),0,100)}const i=reco();G.did=d;G.fat=f;return i};
+const nextReco=()=>{const d=G.did,f=G.fat;G.did=[...(d||[])];for(const s of G.plan){G.did.push(s.i);const m=MENU[s.i];G.fat=clamp(G.fat+m.f*(m.g?[.5,1,1.7][s.l]*(has(G.h,'タフネス')?.72:1)*fk(G.h):rk(G.h)),0,100)}const i=reco();G.did=d;G.fat=f;return i};
 const addPlan=i=>{if(G.plan.length<G.act){G.plan.push({i,l:G.lv});tone(700+G.plan.length*110,0,.1,.05);save()}};
 function applyPlan(q){ // 予定の調教をまとめて行う。けがをしたら、そこで切り上げる
  const h=G.h,lv=G.lv,b=eff(h),ev=[],ck=[];let hurtBy=0;
@@ -1323,7 +1334,7 @@ function ask(html){dlg.innerHTML=html;if(!dlg.open)dlg.showModal()}
 const maiden=()=>!!G.h&&!G.h.win&&!G.h.nolim,out=()=>abs()>LAST||maiden()&&abs()>=DEAD; // out=この馬はもう走れない
 function done(){if(out()){if(G.scr!=='retire'){G.rt=0;G.to=''}G.scr='retire';G.plan=[];save()}else miles()}
 async function auto(target){ // 目標レースまでおまかせ
- if(busy)return;busy=1;try{while(abs()<target.a){turn(target.a-abs()===1&&G.fat>14,target.d);if(out())break;draw();if(miles()){save();return}if(G.bad)break;await new Promise(r=>setTimeout(r,calm?60:300))}}finally{busy=0}
+ if(busy)return;busy=1;try{while(abs()<target.a){turn(target.a-abs()===1&&G.fat>14,target.d,target.a-abs()<=2);if(out())break;draw();if(miles()){save();return}if(G.bad)break;await new Promise(r=>setTimeout(r,calm?60:300))}}finally{busy=0}
  if(out()){V.retire=0;done();return draw()}
  if(abs()===target.a&&!G.inj)enter(races(target.a).find(r=>r.n===target.n&&r.d===target.d)||target)}
 addEventListener('error',e=>{busy=0;const l=$('#log');if(l){l.className='log bad';l.textContent='エラー：'+e.message+'（この文を送ってください）'}});
