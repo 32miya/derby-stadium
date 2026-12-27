@@ -462,10 +462,12 @@ const power=(x,r)=>x.S*.45+x.A*.25+x.G*.12+Math.min(0,x.T-need(r.d))*.35-(x.sp||
 function price(f,k,key){ // k=票の読み違いの大きさ。単勝控除率20%
  const e=f.map(x=>Math.exp((x.q+x.nz*k)/5.4)),m=e.reduce((a,b)=>a+b,0);f.forEach((x,i)=>{x.p=Math.max(e[i]/m,.0016);x[key]=clamp(Math.round(8/x.p)/10,1.1,499)});
  [...f].sort((a,b)=>b.p-a.p).forEach((x,i)=>x.pop=i+1)}
+/* 強い牧場には強敵が集まる。fame=牧場の実績(0〜1)。いま走っている馬の勝ちは、次の代から数える */
+const FAMEUP={3:2,4:4.5,5:8,6:10},fame=()=>Math.min(1,(G.hall||[]).slice(0,3).reduce((s,x)=>s+(x.g1?.length||0),0)/9);
 function field(r){
  const h=G.h,ag=ageOf(r.a),nn=r.g>=5?14:r.g>=3?12:10,f=[],m=Math.floor(yOf(r.a)/2)+1,w=rnd()-(m===6||m===7?.12:0);
  r.wet=w<.05?3:w<.15?2:w<.33?1:0;
- const lv=(r.lv||BASE[r.g])+(ag===2?-3:ag===3&&yOf(r.a)<12?-1:1)+(r.g>=3?Math.min(6,(G.gen-1)*.8):Math.min(4,(G.gen-1)*.5));
+ const lv=(r.lv||BASE[r.g])+(ag===2?-3:ag===3&&yOf(r.a)<12?-1:1)+(r.g>=3?Math.min(6,(G.gen-1)*.8)+fame()*FAMEUP[r.g]:Math.min(4,(G.gen-1)*.5));
  const [S,T,A,Gu]=eff(h,r.a),c=1+(G.cond-3)*.02-Math.max(0,G.fat-35)*.0016;
  f.push({n:h.n,me:1,b:{S:S*c,T:T*c,A:A*c,G:Gu*c},sp:clamp((70-h.ap[r.c.sf==='芝'?'t':'d'])*.009,0,.4),style:h.style,coat:h.coat,mz:mzOf(h),push:1,path:1});
  if(r.g>=3&&r.c.sf==='芝')for(const v of G.rivals){if(v.sex==='牡'&&r.f)continue;
