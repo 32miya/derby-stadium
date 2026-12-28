@@ -153,7 +153,7 @@ canvas.big{flex:1 1 0!important;min-height:80px;width:100%;border-radius:12px}
 .pane .wheel{flex:1 1 0;min-height:0;max-width:none}.pane .genes{flex:0 1 auto;gap:8px}
 #ov{flex:1 1 0!important;min-height:120px;height:auto;margin:0}
 .jr{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding-bottom:7px}.jr button{height:79px}.jr .tk{color:var(--red)}.jr button{border:2px solid var(--line);border-radius:10px;font-size:13px;line-height:1.3;color:var(--sub);padding:2px}.jr b{display:block;font-size:15px;color:var(--ink)}.jr span,.jr em{display:block}.jr em{font-style:normal;font-weight:900;font-size:14px;color:var(--ink)}.jr .on{background:var(--ink);border-color:var(--ink);color:#cfe0d6}.jr .on b,.jr .on em{color:#fff}.jr button:disabled{opacity:.42}
-button .jf{color:#1f7a4c;font-weight:700}button:disabled .jf{color:inherit}.jr .on .jf{color:#8fe0ab}.jd{background:var(--soft);border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.45}
+.fcp #fcv{width:100%;flex:1 1 90px;min-height:84px;max-height:190px;border-radius:10px}.fcp{gap:6px!important}.fcr{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:50px;padding:4px 12px;border-radius:10px;background:var(--soft);text-align:left}.fcr span{min-width:0}.fcr b{font-size:16px;line-height:1.25}.fcr small{display:block;font-size:13px;color:var(--sub);white-space:nowrap}.fcr em{font-style:normal;font-weight:700;font-size:14px;line-height:1.25;text-align:right;white-space:nowrap;color:#1c6b3f}.fcr em.no{color:var(--sub)}.fp{font-style:normal;font-size:12px;letter-spacing:1px;margin-left:8px;color:#b07a00}.fkv{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:10px 0;padding:10px 12px;border-radius:10px;background:var(--soft)}.fkv b{text-align:right}.fk{text-align:center}.fk b{color:#c22}button .jf{color:#1f7a4c;font-weight:700}button:disabled .jf{color:inherit}.jr .on .jf{color:#8fe0ab}.jd{background:var(--soft);border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.45}
 .pane .tac{grid-template-columns:1fr 1fr;flex:1 1 0;min-height:126px;max-height:190px}.pane .tac button{display:block;min-height:0;padding:6px 10px;font-size:13px}.pane .tac b{display:flex;justify-content:space-between;font-size:18px;line-height:1.3}.pane .tac i{font-style:normal}.pane .tac span:last-child{font-size:13px;font-weight:500;text-align:left}.e3 .sty button{min-height:42px}.od{text-align:center;font-weight:700}.od b{font-size:22px}
 .hero{padding:calc(14px + env(safe-area-inset-top,0px)) 16px 12px}.hero h1{font-size:25px}.hero p{margin-top:4px;font-size:15px}
 .pane .pay{padding:5px 0}.pane .pay div>span{font-size:17px;line-height:1.35}
@@ -332,7 +332,7 @@ function newGame(){
  G={v:1,gen:1,money:1500,mares:[0,1,2].map(()=>founder(46,'牝')),studs:[...[42,46,50,54].map((v,i)=>{const h=founder(v,'牡',(i*5+ri(2))%6);h.fee=fee(h);return h}),famous(SIRES.find(x=>x[0]==='メジロブライト')),famous(SIRES.find(x=>x[0]==='リアルシャダイ'))],h:null,foals:null,hall:[],g1:{},bet:{n:0,hit:0,buy:0,ret:0},scr:'farm',sm:0,ss:0,jk:{},year:1,ly:1,gd:1};
  market();save()}
 const fee=h=>{const t=total(h);return Math.max(100,Math.round(100*2**((t-42)/4.2)/100)*100)};
-function market(){G.sale=[0,1].map(()=>{const m=founder(48+Math.min(20,G.gen*2.5),'牝');m.fee=Math.round(fee(m)*1.5/100)*100;return m})}
+function market(){G.saleN0=saleN();G.sale=Array.from({length:saleN()},saleMare)}
 
 /* ===== 育成 ===== */
 const abs=()=>12+G.t,ageOf=a=>2+Math.floor(a/24),yOf=a=>a%24;
@@ -362,9 +362,9 @@ function train(i,q=1,lv=G.lv??1){ // 1本の調教。q=タイミングの出来�
  if(m.g){const cm=.88+G.cond*.04;m.g.forEach((g,k)=>{if(!g)return;const e=p*q*again*cm*g;h.C[k]+=((h.P[k]-h.C[k])*.07+.12)*e;
    if(h.gr===undefined)h.gr=0;if(h.gr<14){const z=.045*e*(h.P[k]<95);h.P[k]+=z;h.gr+=z}h.C[k]=Math.min(h.C[k],h.P[k])});
   if(q>=1.5&&h.gr<14&&rnd()<.22){const k=m.g.indexOf(Math.max(...m.g));h.P[k]=Math.min(100,h.P[k]+1.2);h.C[k]=Math.min(h.P[k],h.C[k]+1.2);h.gr+=1.2;o.brk=AB[k]}
-  G.fat=clamp(G.fat+m.f*[.5,1,1.7][lv]*(has(h,'タフネス')?.72:1)*fk(h),0,100);if(i===4)h.ap.d=Math.min(98,h.ap.d+.35*p*q)}
+  G.fat=clamp(G.fat+m.f*[.5,1,1.7][lv]*(has(h,'タフネス')?.72:1)*fk(h)*fHill(),0,100);if(i===4)h.ap.d=Math.min(98,h.ap.d+.35*p*q)}
  else if(i===7){G.fat=Math.max(0,G.fat+m.f*rk(h));if(rnd()<.5&&G.cond<5){G.cond++;o.msg='気分が良さそうです。調子が上がりました。'}else o.msg='だんだん懐いてきました。'}
- else{G.fat=Math.max(0,G.fat+m.f*rk(h));o.msg='ゆっくり休ませました。'}
+ else{G.fat=Math.max(0,G.fat+m.f*rk(h)*fPast());o.msg='ゆっくり休ませました。'}
  if(i===6&&h.gs){h.gs=0;o.gs=1}
  if(m.sk){const x=h.sk[i]||0;h.sk[i]=x+(m.g?[.7,1,1.5][lv]*(.6+q*.4):1.3);if(x<SKN&&h.sk[i]>=SKN){o.learn=m;if(i===4)h.ap.d=Math.min(98,h.ap.d+12)}}
  const a=eff(h);AB.slice(0,4).forEach((n,k)=>{if(a[k]-b[k]>.04)o.up.push([n,b[k],a[k],h.P[k]-P0[k],h.P[k]])});
@@ -377,19 +377,19 @@ function reco(d,near,lv=G.lv??1){const h=G.h,did=G.did||[],a=abs(),n=i=>did.filt
  if(h.gs&&!n(6))return 6;if(G.cond<=2&&!n(7))return 7;
  const soon=d?near:races(a+1).some(x=>x.ok&&x.p>=1&&!x.up&&x.g>=3&&rfit(x)),cap=soon?34:52,tf=has(h,'タフネス')?.72:1; // 出走が近ければ疲れを残さない
  const sk=.6*(a<48?[.8,1,1.2][h.grow]:1),goal=d?need(d)+6:h.P[1]>=62?54:44,v=[1.5,h.C[1]<goal?1.6:.6,1.1,.55].map((k,i)=>((h.P[i]-h.C[i])*.07+.12)*k);
- let b=8,m=0;MENU.forEach((x,i)=>{if(i===8||i!==7&&G.fat+x.f*[.5,1,1.7][lv]*tf*fk(h)>cap)return;const u=h.sk?.[i]||0;
+ let b=8,m=0;MENU.forEach((x,i)=>{if(i===8||i!==7&&G.fat+x.f*[.5,1,1.7][lv]*tf*fk(h)*fHill()>cap)return;const u=h.sk?.[i]||0;
   const z=(x.g?x.g.reduce((q,g,k)=>q+g*v[k],0)*[1,.8,.65][Math.min(2,n(i))]:0)+(x.sk&&u<SKN?sk*skVal(h,i)/Math.max(2,SKN-u):0)-(i===7?0:x.f*.01);if(z>m){m=z;b=i}});
  return b}
 function nextTurn(){ // 半月を終える
- if(G.inj){G.inj--;G.fat=Math.max(0,G.fat-20*rk(G.h));G.bad=0;G.log=G.inj?`療養中です。復帰まであと${G.inj}ターン。`:'けがが治りました。調教を再開できます。'}
- else if(G.act>0)G.fat=Math.max(0,G.fat-6*G.act*rk(G.h));
+ if(G.inj){G.inj--;G.fat=Math.max(0,G.fat-20*rk(G.h)*fPast());G.bad=0;G.log=G.inj?`療養中です。復帰まであと${G.inj}ターン。`:'けがが治りました。調教を再開できます。'}
+ else if(G.act>0)G.fat=Math.max(0,G.fat-6*G.act*rk(G.h)*fPast());
  step()}
 function turn(rest,d,near){ // おまかせで半月
  G.bad=0;if(!G.inj&&G.plan.length)applyPlan(1.1);else if(!G.inj)while(G.act>0&&!G.bad)train(rest?8:reco(d,near,1),1.1,1);const b=G.bad,l=G.log;nextTurn();if(b){G.bad=1;G.log=l}}
 /* 一杯の危険：疲労(30から)・続けた本数n・調子の悪さcが重なるほど増え、丈夫さで減る。元気な馬の1本目は0。G.hd は続けた本数で、半月に1.5ずつ減る */
 const hard=(h,f,n,c)=>(Math.max(0,f-30)*.00165+n*.0066+Math.max(0,3-c)*.0132)*clamp(1.9-h.P[4]*.018,.25,1.8);
-function hurt(x=0){const p=Math.min(1,hp(G.h,G.fat)+x);if(rnd()<p){G.inj=3+ri(4);G.bad=1;G.cond=2;G.log=`脚を痛めました。${G.inj}ターン休みます。`;return 1}}
-function step(){G.t++;G.hd=Math.max(0,(G.hd||0)-1.5);G.act=3;G.did=[];G.plan=[];G.money=Math.max(0,G.money-KEEP);G.fat=Math.max(0,G.fat-7*rk(G.h));const r=rnd();if(r<.2)G.cond++;else if(r<.4)G.cond--;if(G.fat>60)G.cond--;G.cond=clamp(G.cond,has(G.h,'折り合い')?2:1,5);save()}
+function hurt(x=0){const p=Math.min(1,hp(G.h,G.fat)+x);if(rnd()<p){G.inj=fInj();G.bad=1;G.cond=2;G.log=`脚を痛めました。${G.inj}ターン休みます。`;return 1}}
+function step(){G.t++;G.hd=Math.max(0,(G.hd||0)-1.5);G.act=3;G.did=[];G.plan=[];payKeep();G.fat=Math.max(0,G.fat-7*rk(G.h)*fPool());const r=rnd();if(r<.2)G.cond++;else if(r<.4)G.cond--;if(G.fat>60)G.cond--;G.cond=clamp(G.cond,has(G.h,'折り合い')?2:1,5);save()}
 /* ===== 出走のきまり（1人用とオンラインで共通）。金額は万円。目安の金額 BORDER を変えると、重賞の出やすさが変わる ===== */
 const YOUNG=34; // 3歳6月前半。ここまでは同い年だけで走り、2勝・3勝クラスがない
 const CLN=['未勝利','1勝クラス','2勝クラス','3勝クラス','オープン'];
@@ -453,7 +453,7 @@ const hp=(h,f)=>Math.max(0,f-52)/100*(1.25-h.P[4]/100)*(1+(.5-h.P[4]/100)*.6)*.2
 function risk(race){
  const h=G.h,tf=has(h,'タフネス');let f=G.fat,ok=1;if(race){f=Math.min(100,f+(tf?32:42)*fkR(h));return{f,p:hp(h,f)}}
  const L=G.act>0?G.plan.filter(s=>s.o===undefined||s.o===G.hi):[];
- let n=G.hd||0,cd=G.cond;for(const s of L){const m=MENU[s.i];f=clamp(f+m.f*(m.g?[.5,1,1.7][s.l]*(tf?.72:1)*fk(h):rk(h)),0,100);if(m.g){ok*=1-Math.min(1,hp(h,f)+(s.l===2?hard(h,f,n,cd):0));if(s.l===2)n=Math.min(6,n+1)}}
+ let n=G.hd||0,cd=G.cond;for(const s of L){const m=MENU[s.i];f=clamp(f+m.f*(m.g?[.5,1,1.7][s.l]*(tf?.72:1)*fk(h)*fHill():rk(h)*(s.i===8?fPast():1)),0,100);if(m.g){ok*=1-Math.min(1,hp(h,f)+(s.l===2?hard(h,f,n,cd):0));if(s.l===2)n=Math.min(6,n+1)}}
  return{f,p:L.length?1-ok:hp(h,f+6)}}
 const riskW=p=>p>=.06?['ng','危険']:p>=.012?['wn','注意']:['ok','安全'];
 const fatM=t=>{const q=risk(t===2),[c,w]=riskW(q.p),n=Math.round(G.fat),e=Math.round(q.f),ch=e!==n;return`<div><span class="fl"><span>疲労　${n}${ch?`→${e}`:''}</span><b class="rk ${c}">${t===2?'出走 ':''}${w}${c==='ok'?'':` ${Math.max(1,Math.round(q.p*100))}%`}</b></span><i class="fb"><s style="width:${q.f}%"></s><u style="width:${Math.min(G.fat,q.f)}%;background:${G.fat>52?'#ff6b61':G.fat>35?'#ffd34d':'#8fe0ab'}"></u></i></div>`};
@@ -1011,7 +1011,7 @@ function photo(r,o,then){
 /* ===== 調教シーン：動く目印を中央で止める ===== */
 let GY=0;
 /* 調教の予定：半月の3本をまとめて決め、1回で行う。plan=[{i:メニュー,l:強さ}] */
-const nextReco=()=>{const d=G.did,f=G.fat;G.did=[...(d||[])];for(const s of G.plan){G.did.push(s.i);const m=MENU[s.i];G.fat=clamp(G.fat+m.f*(m.g?[.5,1,1.7][s.l]*(has(G.h,'タフネス')?.72:1)*fk(G.h):rk(G.h)),0,100)}const i=reco();G.did=d;G.fat=f;return i};
+const nextReco=()=>{const d=G.did,f=G.fat;G.did=[...(d||[])];for(const s of G.plan){G.did.push(s.i);const m=MENU[s.i];G.fat=clamp(G.fat+m.f*(m.g?[.5,1,1.7][s.l]*(has(G.h,'タフネス')?.72:1)*fk(G.h)*fHill():rk(G.h)*(s.i===8?fPast():1)),0,100)}const i=reco();G.did=d;G.fat=f;return i};
 const addPlan=i=>{if(G.plan.length<G.act){G.plan.push({i,l:G.lv});tone(700+G.plan.length*110,0,.1,.05);save()}};
 function applyPlan(q){ // 予定の調教をまとめて行う。けがをしたら、そこで切り上げる
  const h=G.h,lv=G.lv,b=eff(h),ev=[],ck=[];let hurtBy=0;
@@ -1160,6 +1160,42 @@ const hcard=(h,on,act,sub)=>`<button class="card ${on?'on':''}" data-a="${act}">
 let memo={};
 function preview(s,d,m){const k=s.id+d.id;if(memo.k===k)return memo.v;const N=240,a=AB.map(()=>[]);for(let i=0;i<N;i++)cross(s,d,m).P.forEach((v,j)=>a[j].push(v));a.forEach(x=>x.sort((p,q)=>p-q));memo={k,v:a.map(x=>[x[N*.1|0],x[N*.5|0],x[N*.9|0]])};return memo.v}
 const topbar=t=>`<div class="top"><b>${t}</b><span class="n">${yen(G.money)}円</span></div>`;
+/* ===== 牧場の施設：代をまたいで残る。G.fc=各施設の段階(0〜3)、G.fo=0なら休業中（維持費が払えず、効果だけ止まる） =====
+   効果は「楽になる」範囲にとどめる。4施設を最大にしても、G1の勝ち数がほぼ変わらないことを試験で確かめた値。これより強くしない */
+const FAC=[
+ {n:'坂路コース',c:[5000,20000,50000],e:['','疲労 −4%','疲労 −7%','疲労 −10%'],d:'足に負担の少ない坂の調教コースです。調教でたまる疲労が減ります。'},
+ {n:'プール',c:[5000,20000,50000],e:['','回復 ＋10%','回復 ＋20%','回復 ＋30%'],d:'馬のためのプールです。半月ごとの自然な疲労回復が早くなります。'},
+ {n:'放牧地',c:[3000,10000,30000],e:['','休み ＋10%','休み ＋20%','休み ＋30%'],d:'広い草地でのびのび過ごせます。休みと療養のときの疲労回復が早くなります。'},
+ {n:'診療所',c:[3000,10000,30000],e:['けが 3〜6回休み','けが 3〜5回休み','けが 2〜5回休み','けが 2〜4回休み'],d:'獣医師がいる診療所です。けがをしたときの休みが短くなります。'},
+ {n:'厩舎',c:[5000,20000,40000],e:['牝馬8頭・市2頭','牝馬9頭・市2頭','牝馬10頭・市3頭','牝馬12頭・市4頭'],d:'繁殖牝馬を置ける数と、市に出る牝馬の数が増えます。配合の選択肢が広がります。'}];
+const FKEEP=10,fcs=()=>G.fc??=[0,0,0,0,0],fsum=()=>fcs().reduce((a,b)=>a+b,0),fl=i=>G.fo===0?0:fcs()[i],due=()=>KEEP+fsum()*FKEEP;
+const fHill=()=>[1,.96,.93,.9][fl(0)],fPool=()=>1+fl(1)*.1,fPast=()=>1+fl(2)*.1,fInj=()=>[()=>3+ri(4),()=>3+ri(3),()=>2+ri(4),()=>2+ri(3)][fl(3)](),mareMax=()=>[8,9,10,12][fcs()[4]],saleN=()=>[2,2,3,4][fcs()[4]];
+const saleMare=()=>{const m=founder(48+Math.min(20,G.gen*2.5),'牝');m.fee=Math.round(fee(m)*1.5/100)*100;return m};
+function payKeep(){const d=due(),was=G.fo;if(fsum()&&G.money<d){G.fo=0;G.money=Math.max(0,G.money-KEEP)}else{G.fo=1;G.money=Math.max(0,G.money-d)}G.fnew=fsum()&&was!==G.fo&&was!==undefined?G.fo+1:0}
+const fpips=n=>`<i class="fp">${[1,2,3].map(k=>k<=n?'●':'○').join('')}</i>`;
+const facHtml=()=>`<canvas id="fcv"></canvas>${FAC.map((f,i)=>{const n=fcs()[i],c=f.c[n];return`<button class="fcr" data-a="F${i}"><span><b>${f.n}${fpips(n)}</b><small>${n<3?`${f.e[n]||'まだない'} → ${f.e[n+1]}`:f.e[3]}</small></span><em class="${c>G.money?'no':''}">${n<3?`${n?'強化':'建設'}<br>${yen(c)}円`:'完成'}</em></button>`}).join('')}<p class="note fk">維持費　半月 ${yen(due())}円${fsum()?`（施設 ${yen(fsum()*FKEEP)}円）`:''}${G.fo===0&&fsum()?'<b>　休業中</b>':''}</p>`;
+function facAsk(i){const f=FAC[i],n=fcs()[i],c=f.c[n];if(n>2)return ask(`<h2>${f.n}　完成</h2><p>${f.d}</p><p><b>${f.e[3]}</b></p><button class="go" style="margin-top:12px" data-a="close">閉じる</button>`);const ok=c<=G.money;
+ ask(`<h2>${f.n}を${n?`段階${n+1}に強化`:'建てます'}${n?'します':''}か？</h2><p>${f.d}</p><div class="fkv"><span>効果</span><b>${n||i>2?f.e[n]+' → ':''}${f.e[n+1]}</b><span>費用</span><b>${yen(c)}円</b><span>維持費</span><b>半月 ＋${FKEEP}万円</b><span>残る資金</span><b>${ok?yen(G.money-c)+'円':'足りません'}</b></div><p class="note">次の代にも残ります。維持費が払えない間は休業し、お金が戻ると再開します。</p><div class="two"><button class="alt" data-a="close">やめる</button><button class="go" data-a="f${i}" ${ok?'':'disabled'}>${ok?(n?'強化する':'建てる'):'資金が足りません'}</button></div>`)}
+function facBuild(i){const n=fcs()[i],c=FAC[i].c[n];if(n>2||c>G.money)return;G.money-=c;G.fc[i]++;G.fo=1;if(i===4&&saleN()>G.saleN0){G.sale.push(saleMare())}G.saleN0=saleN();dlg.close();[[523,0],[659,.1],[784,.2],[1047,.32]].forEach(([f,a])=>tone(f,a,.35,.06));save();draw()}
+/* 牧場の景色。段階が上がるほど、建物が大きく立派になる */
+function farmScene(c,W,H,L,off){
+ const k=H/150,g=H*.62;land(c,W,H,60,1,H*.5,{});c.fillStyle='#7cbf62';c.fillRect(0,H*.5,W,H);c.fillStyle='#6fb257';for(let j=0;j<6;j++)c.fillRect(0,H*(.56+j*.08),W,H*.03);
+ const R=(x,y,w,h,f)=>{c.fillStyle=f;c.fillRect(x,y,w,h)},P=(a,f)=>poly2(c,a,f);
+ const house=(x,y,w,h,wall,roof,n)=>{R(x,y-h,w,h,wall);P([[x-5*k,y-h],[x+w*.5,y-h-15*k],[x+w+5*k,y-h]],roof);for(let j=0;j<n;j++){const q=x+w*(j+.5)/n;R(q-4*k,y-h*.62,8*k,h*.62,'#5b3920');R(q-4*k,y-h*.62,8*k,h*.24,'#f4e6c2')}};
+ const post=(x,y)=>{R(x-1*k,y-13*k,2*k,13*k,'#8a6a44');R(x-9*k,y-19*k,18*k,8*k,'#e9dcbb')};
+ const a=L[0],b=L[1],p=L[2],q=L[3],s=L[4];
+ // 坂路：左奥の丘
+ if(a){const h=(20+a*11)*k,x=W*.02,w=W*(.2+a*.035);P([[x-20*k,g],[x+w*.55,g-h],[x+w*.8,g-h],[x+w+18*k,g]],'#5fa24c');P([[x,g],[x+w*.56,g-h],[x+w*.66,g-h],[x+w*.3,g]],'#d3a877');if(a>1){c.strokeStyle='#fff';c.lineWidth=1.8*k;c.beginPath();c.moveTo(x,g);c.lineTo(x+w*.56,g-h);c.moveTo(x+w*.3,g);c.lineTo(x+w*.66,g-h);c.stroke()}if(a>2){R(x+w*.54,g-h-15*k,3*k,15*k,'#c22');R(x+w*.68,g-h-15*k,3*k,15*k,'#c22');R(x+w*.5,g-h-20*k,w*.25,7*k,'#1c6b3f')}}else post(W*.11,g);
+ // 診療所：中央奥
+ if(q){const w=(26+q*9)*k,h=(17+q*5)*k,x=W*.45-w/2;R(x,g-h,w,h,'#f7f8f5');R(x-3*k,g-h-4*k,w+6*k,5*k,'#2f8f7a');const u=W*.45,y=g-h*.62;R(u-6*k,y-2*k,12*k,4*k,'#2f8f7a');R(u-2*k,y-6*k,4*k,12*k,'#2f8f7a');R(u-4*k,g-8*k,8*k,8*k,'#7fb7c9');if(q>1)for(const z of[-1,1])R(u+z*w*.34-4*k,g-h*.6,8*k,7*k,'#7fb7c9');if(q>2){R(x+w+4*k,g-10*k,19*k,10*k,'#fff');R(x+w+4*k,g-5*k,19*k,2*k,'#2f8f7a');for(const z of[8,18]){c.fillStyle='#333';c.beginPath();c.arc(x+w+z*k,g,2.6*k,0,7);c.fill()}}}else post(W*.45,g);
+ // 厩舎：右奥。最初から小さな小屋がある
+ {const w=(34+s*19)*k,h=(18+s*3)*k,x=W*.97-w;house(x,g+2*k,w,h,s>1?'#f3ead6':'#c79a68',['#8a6a44','#a5452f','#a5452f','#1c6b3f'][s],s+1);if(s>2){R(x+w*.5-5*k,g-h-26*k,10*k,14*k,'#f3ead6');P([[x+w*.5-8*k,g-h-26*k],[x+w*.5,g-h-35*k],[x+w*.5+8*k,g-h-26*k]],'#1c6b3f')}}
+ // プール：左手前
+ if(b){const w=(46+b*17)*k,h=(9+b*3)*k,x=W*.05+w/2,y=H*.83;c.fillStyle='#e6ecec';c.beginPath();c.ellipse(x,y,w/2+5*k,h+4*k,0,0,7);c.fill();c.fillStyle='#3fb0d8';c.beginPath();c.ellipse(x,y,w/2,h,0,0,7);c.fill();c.strokeStyle='#bfeaf7';c.lineWidth=1.4*k;for(let j=0;j<3;j++){c.beginPath();c.ellipse(x+(j-1)*w*.2,y+(j%2-.5)*5*k,8*k,1.6*k,0,0,7);c.stroke()}if(b>1){c.save();c.beginPath();c.ellipse(x,y,w/2,h,0,0,7);c.rect(x-w,y-80*k,w*2,80*k);c.clip();horse(c,x,y+17*k,k*.3,1.2,{coat:1,hd:0});c.restore()}if(b>2){c.strokeStyle='#ffffffd0';c.lineWidth=2.4*k;for(const z of[.5,.32,.12]){c.beginPath();c.ellipse(x,y-2*k,w*z+3*k,33*k,0,Math.PI,0);c.stroke()}}}else post(W*.14,H*.86);
+ // 放牧地：右手前の柵
+ if(p){const x=W*(.62-p*.05),y0=H*.74,y1=H*.97;R(x,y0,W-x,y1-y0,'#8fd06f');for(let j=0;j<p;j++)horse(c,x+(W-x)*(.24+j*.27),H*(.9+j%2*.04),k*.34,0,{coat:[1,0,2][j],gz:j===1?0:1.2+j},true);c.fillStyle='#fff';for(let u=x;u<W;u+=17*k){R(u,y0-7*k,2.4*k,11*k,'#fff');R(u,y1-6*k,2.4*k,12*k,'#fff')}R(x,y0-4*k,W-x,2*k,'#fff');R(x,y1-3*k,W-x,2*k,'#fff');if(p>2)bush(c,W*.95,H*.68,11*k,'#3f9a55','#2c7a41')}else post(W*.8,H*.88);
+ if(off){R(0,0,W,H,'rgba(40,50,60,.45)');c.fillStyle='#fff';c.font=`900 ${17*k}px "Zen Kaku Gothic New",sans-serif`;c.textAlign='center';c.fillText('休業中（資金不足）',W/2,H*.3)}}
+const facDraw=()=>{const cv=$('#fcv');if(!cv)return;const[c,w,h]=fit(cv);if(w){c.save();c.beginPath();c.rect(0,0,w,h);c.clip();farmScene(c,w,h,fcs(),G.fo===0&&fsum());c.restore()}};
 /* 1画面に収める枠組み：見出し／タブ／中身(pane)／下のボタン。長い一覧は pager が横めくりに分ける */
 const V={home:0,farm:0,foals:0,entry:0,result:0,log:0,blood:0,retire:0},PG={};
 const tabs=(k,a)=>`<div class="tabs" role="tablist">${a.map((x,i)=>`<button role="tab" aria-selected="${i===V[k]}" class="${i===V[k]?'on':''}" data-a="T${i}">${x}</button>`).join('')}</div>`;
@@ -1253,13 +1289,13 @@ const S={
   const body=t===0?`${G.aid?'<p class="note">馬産組合から支援金を受けました（所持金600万円）。</p>':''}<h2>お母さん</h2><div class="cards" id="cm">${G.mares.map((h,i)=>hcard(h,i===G.sm,'m'+i,h.own?ownSub(h):'牧場の繁殖牝馬')).join('')}${G.sale.map((h,i)=>hcard(h,0,'b'+i,`購入 ${yen(h.fee)}円`)).join('')}</div><h2>お父さん</h2><div class="cards" id="cs">${G.studs.map((h,i)=>hcard(h,i===G.ss,'s'+i,h.own?ownSub(h)+'　無料':`${yen(h.fee)}円${h.rival?' 元ライバル':h.real?' 名種牡馬':''}`)).join('')}</div><h2>子の見込み</h2>${tg}<div class="five">${AB.map((n,i)=>`<span>${n}<b>${gr(pv[i][1])}</b></span>`).join('')}</div>`
    :t===1?tg+wheel(s.ped,d.ped,'子',m.inb)
    :t===2?`<h2>子の素質の予想</h2>${AB.map((n,i)=>`<div class="rng"><span>${n}</span><i><u style="left:${pv[i][0]}%;width:${pv[i][2]-pv[i][0]}%"></u><s style="left:${pv[i][1]}%"></s></i><span>${gr(pv[i][0])}–${gr(pv[i][2])}</span></div>`).join('')}<p class="note">240頭ぶん試算した結果です。帯の中に8割の子が入り、黒い線が真ん中です。${m.blood?`血が濃いほど得意な能力が伸び、丈夫さは下がります。${m.blood>20?'この濃さでは、得意以外の能力も下がります。':''}${m.blood>=FEW?'生まれる子は2頭です。':''}`:'共通の祖先がいない異系配合で、丈夫な子が生まれやすくなります。'}丈夫な馬は疲れにくく、早く回復し、けがをしにくくなります。</p>`
-   :`<h2>系統の得意分野</h2>${legend()}<h2>ニックス（好相性）</h2><div class="tags">${NICKS.map(k=>`<span class="tag">${k.split('-').map(i=>dot(+i)+LINES[i].n.slice(0,-1)).join(' × ')}</span>`).join('')}</div>`;
-  return topbar(`${G.gen}代目の配合`)+tabs('farm',['母と父','血統図','子の素質','系統'])+pane(body)+`<div class="bar"><button class="go" data-a="breed" ${c>G.money?'disabled':''}>${c>G.money?'資金が足りません':`種付けする（${c?yen(c)+'円':'無料'}）`}</button></div>`},
+   :t===4?facHtml():`<h2>系統の得意分野</h2>${legend()}<h2>ニックス（好相性）</h2><div class="tags">${NICKS.map(k=>`<span class="tag">${k.split('-').map(i=>dot(+i)+LINES[i].n.slice(0,-1)).join(' × ')}</span>`).join('')}</div>`;
+  return topbar(t===4?'牧場の施設':`${G.gen}代目の配合`)+tabs('farm',['母と父','血統図','素質','系統','施設'])+pane(body,t===4?'fcp':'')+`<div class="bar"><button class="go" data-a="breed" ${c>G.money?'disabled':''}>${c>G.money?'資金が足りません':`種付けする（${c?yen(c)+'円':'無料'}）`}</button></div>`},
  foals(){const f=G.foals,t=V.foals,h=f[G.fi];
   return topbar(f.length+'頭から1頭を選ぶ')+tabs('foals',[...f.map(x=>x.sex+' '+COAT[x.coat][0]),'遺伝子'])+pane(t<f.length?`<div class="view fv"><canvas id="cv"></canvas></div><div class="tags mid"><span class="tag">${GROW[h.grow][0]}型</span><span class="tag">${TMP[h.tmp].n}</span><span class="tag">${STY[h.style]}が得意</span><span class="tag">芝 ${gr(h.ap.t)}</span><span class="tag">ダート ${gr(h.ap.d)}</span></div><div class="five">${AB.map((n,a)=>`<span>${n}<b>${gr(h.P[a])}</b></span>`).join('')}</div>${strip(h.g)}<p class="note">色の帯は、受け継いだ30個の遺伝子の系統です。</p>`:`<h2>${h.sex} ${COAT[h.coat][0]}の遺伝子</h2>${genes(h)}`)+`<div class="bar"><div class="nm"><input id="nm" maxlength="9" aria-label="馬名" value="${esc(G.nm)}"><button class="alt" data-a="rn">別の名前</button></div><button class="go" data-a="own">この馬を育てる</button></div>`},
  home(){const h=G.h,a=abs(),e=eff(h),rc=nextReco(),t=V.home,pl=G.plan,full=pl.length>=G.act,dn=3-G.act;
   const slots=`<div class="slots" aria-label="今回の調教の予定">${[0,1,2].map(i=>{const s=pl[i-dn];return s?`<button data-a="x${i-dn}" aria-label="${i+1}本目 ${MENU[s.i].n}を外す"><b>${MENU[s.i].n}</b><small>${MENU[s.i].g?LV[s.l]:'押すと外す'}</small></button>`:`<span>${i<dn?'済み':`${i+1}本目`}</span>`}).join('')}</div>`;
-  const top=`<div class="view hv"><canvas id="cv"></canvas><div class="who"><div><h1>${esc(h.n)}</h1><b>${h.sex}${ageOf(a)}歳　${h.rec.length}戦${h.win}勝</b></div><div>${when(a)}${a>=108?`<br><small>引退まで半月${LAST+1-a}回</small>`:''}<br><span class="n" style="font-size:20px">${yen(G.money)}円</span></div></div></div><div class="meters"><div>調子　${CONDS[G.cond-1]}<i><u style="width:${G.cond*20}%;background:${G.cond<3?'#ffb03a':'#8fe0ab'}"></u></i></div>${fatM(t)}</div>`;
+  const top=`<div class="view hv"><canvas id="cv"></canvas><div class="who"><div><h1>${esc(h.n)}</h1><b>${h.sex}${ageOf(a)}歳　${h.rec.length}戦${h.win}勝</b></div><div>${when(a)}${a>=108?`<br><small>引退まで半月${LAST+1-a}回</small>`:''}<br><span class="n" style="font-size:20px">${yen(G.money)}円</span>${G.fo===0&&fsum()?'<br><small>施設は休業中</small>':''}</div></div></div><div class="meters"><div>調子　${CONDS[G.cond-1]}<i><u style="width:${G.cond*20}%;background:${G.cond<3?'#ffb03a':'#8fe0ab'}"></u></i></div>${fatM(t)}</div>`;
   const log=`<p class="log ${G.bad?'bad':''}" id="log">${esc(G.log)}</p>`;
   let body;
   if(t===0)body=G.inj?`<h2>療養中（あと${G.inj}ターン）</h2><canvas data-g="8" class="big"></canvas><button class="go" data-a="heal">治るまで進める</button>${log}`:`${slots}${segs('l',LV,G.lv)}<div class="tr">${MENU.map((m,i)=>`<button class="${i===rc&&!full?'rec':''}" data-a="t${i}" ${G.act?'':'disabled'}><canvas data-g="${i}"></canvas><span class="lb">${m.n}<small>${m.d}</small></span>${m.sk?`<i class="ex"><u style="width:${Math.min(1,(h.sk[i]||0)/SKN)*100}%"></u></i>`:''}</button>`).join('')}</div><div class="two ${pl.length?'':'tri'}"><button class="alt" data-a="sim" ${full?'disabled':''}>おまかせで組む</button>${pl.length?`<button class="go" data-a="train">この${pl.length}本で調教</button>`:`<button class="alt" data-a="next2">次の半月へ</button><button class="go" data-a="ff">次の出走へ</button>`}</div>${log}`;
@@ -1327,7 +1363,7 @@ function draw(){
  if(k==='result'&&$('#cv')){const z=RES.o[RES.p-1];prize('cv',{coat:G.h.coat,mz:mzOf(G.h),oc:'#d3222a',cap:z.cap,no:z.no},RES.p,RES.race.g,seaOf(yOf(RES.race.a)))}
  if(k==='foals')ambient('cv',[{coat:G.foals[G.fi].coat,mz:mzOf(G.foals[G.fi]),x:.47,y:.92,still:1}],1,(w,h)=>h/175,.78);
  if(k==='entry'&&$('#ov')){const[c,w,h]=fit($('#ov'));plan(c,24,30,w-48,h-60,E.r.c,[],1)}
- else if(k==='farm'||k==='entry'||k==='blood'||k==='log'||(k==='result'&&V.result))cancelAnimationFrame(amb);coach()}
+ else if(k==='farm'&&V.farm===4){cancelAnimationFrame(amb);facDraw()}else if(k==='farm'||k==='entry'||k==='blood'||k==='log'||(k==='result'&&V.result))cancelAnimationFrame(amb);coach()}
 const INON=location.hash==='#online'&&parent!==window,exitB=INON?'<button class="alt" data-a="exit">オンラインのタイトルへ</button>':'';if(INON)parent.postMessage({solo:'ready'},'*');
 const go=k=>{G.scr=k;save();draw()};
 function ask(html){dlg.innerHTML=html;if(!dlg.open)dlg.showModal()}
@@ -1485,7 +1521,7 @@ function passYear(){
  const rv=G.rivals.filter(v=>v.sex==='牡').sort((a,b)=>total(b)-total(a)).slice(0,1).map(v=>({...v,rival:1,fee:fee(v)}));
  const aim=54+Math.min(26,G.gen*2.8),seen=new Set(G.studs.map(x=>x.id)),cand=SIRES.filter(q=>!seen.has('r:'+q[0])).sort((a,b)=>Math.abs(a[4]-aim)-Math.abs(b[4]-aim)).slice(0,4).sort(()=>rnd()-.5),nw=cand.slice(0,2).map(q=>famous(q));{const x=founder(44+Math.min(26,G.gen*2.6),'牡');x.fee=fee(x);nw.push(x)}
  if(breed){if(h.sex==='牡')own.unshift(keep);else G.mares.unshift(keep)}
- const drop=(a,n,w)=>{while(a.length>n){const x=a.pop();if(x.own)L.push(['引退',x.n,`${w}の枠がいっぱいのため、功労馬になりました`])}};drop(own,5,'種牡馬');drop(G.mares,8,'繁殖牝馬');if(!G.mares.length)G.mares.push(founder(46+Math.min(20,G.gen*2.5),'牝'));
+ const drop=(a,n,w)=>{while(a.length>n){const x=a.pop();if(x.own)L.push(['引退',x.n,`${w}の枠がいっぱいのため、功労馬になりました`])}};drop(own,5,'種牡馬');drop(G.mares,mareMax(),'繁殖牝馬');if(!G.mares.length)G.mares.push(founder(46+Math.min(20,G.gen*2.5),'牝'));
  G.studs=[...own,...rv,...nw,...oth];if(!G.studs.some(x=>!x.own&&x.fee<=300)){const x=founder(48,'牡');x.fee=300;G.studs.push(x)}
  G.sm=0;G.ss=breed&&h.sex==='牡'?0:G.studs.reduce((b,x,i)=>!x.own&&x.fee<=G.money&&(b<0||total(x)>total(G.studs[b]))?i:b,-1);if(G.ss<0)G.ss=0;G.h=null;G.year=y;G.ly=y;G.rt=0;G.to='';G.bye=bye;G.nw={l:L,to,h:{coat:h.coat,mz:mzOf(h),g1:h.g1}};V.farm=0;V.home=0;V.log=0;V.retire=0;for(const x in PG)delete PG[x];market()}
 Object.assign(ACT,{
@@ -1543,7 +1579,8 @@ document.addEventListener('click',e=>{
  const k=a[0],i=+a.slice(1);
  if(k==='m'){G.sm=i;go('farm')}else if(k==='s'){G.ss=i;go('farm')}
  else if(k==='b'){const m=G.sale[i];if(m.fee>G.money)return ask(`<h2>資金が足りません</h2><p>${esc(m.n)}の購入には${yen(m.fee)}円が必要です。</p><button class="go" style="margin-top:12px" data-a="close">閉じる</button>`);ask(`<h2>${esc(m.n)}を買いますか？</h2><p>${yen(m.fee)}円を支払い、牧場の繁殖牝馬に加えます。</p><div class="two"><button class="alt" data-a="close">やめる</button><button class="go" data-a="B${i}">買う</button></div>`)}
- else if(k==='B'){const m=G.sale.splice(i,1)[0];G.money-=m.fee;G.mares.unshift(m);G.mares=G.mares.slice(0,8);G.sm=0;dlg.close();go('farm')}
+ else if(k==='B'){const m=G.sale.splice(i,1)[0];G.money-=m.fee;G.mares.unshift(m);G.mares=G.mares.slice(0,mareMax());G.sm=0;dlg.close();go('farm')}
+ else if(k==='F')facAsk(i);else if(k==='f')facBuild(i)
  else if(k==='G'||k==='W')lifeKey(k,i)
  else if(k==='T'){if($('#nm'))G.nm=$('#nm').value;V[G.scr]=i;if(G.scr==='foals'&&i<G.foals.length){G.fi=i;save()}draw()}
  else if(k==='n'){if(i<3)V.home=i;go(['home','home','home','blood','log'][i])}
