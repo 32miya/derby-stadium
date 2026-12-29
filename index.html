@@ -658,7 +658,7 @@ function runCalc(rr,pk){ // レースの計算。ここで決めた着順とタ�
  let real=.8;while(s.left&&s.t<400){const lead=Math.max(...f.map(x=>x.x)),rem=s.d-lead,L=f.some(x=>x.fin);real+=.1/(rem>700?7.5:rem>400?4.5:L||rem<90?1.4:2.3);tick(s)}
  f.forEach((x,i)=>{x.fin||=s.t+(s.d-x.x)/12;F[i].hf=x.fin});rr.rf=F;rr.st='run';
  const o=[...F].sort((a,b)=>a.hf-b.hf),gap=o[1].hf-o[0].hf;rr.top=o.slice(0,3).map(x=>x.no);
- rr.dur=Math.ceil(real+1.1+(rr.big?21:4.5)+(gap*1680<48?6.6:3.4)+4.6+5);return o}
+ rr.dur=Math.ceil(real+1.1+(rr.big?21+ffEx(rOf(rr).n):4.5)+(gap*1680<48?6.6:3.4)+4.6+5);return o}
 function simOf(r,f){ // 配られた値から、同じレースを画面用に再現する
  const d=r.d,w=r.wet||0,pv=(r.c.sf==='芝'?17-.09*w:16.35+.05*w)-d*.0003;f.forEach(h=>{h.x=0;h.v=0;h.t6=0;h.tired=0;h.fin=0;h.run=0;h.bt=0});
  return{d,pv,c:r.c,R:0,Rv:0,t:0,f,left:f.length,dr:1+(r.c.sf==='芝'?.025:0)*w}}
@@ -1185,18 +1185,24 @@ function fanfare(r,ctx=AC,out){ // 戻り値は長さ（秒）
  return p*b+.8}
 function roar(v,l){if(!snd||!AC)return;const s=AC.createBufferSource(),b=AC.createBiquadFilter(),g=AC.createGain(),t=AC.currentTime;s.buffer=nb;s.loop=true;b.type='bandpass';b.frequency.value=900;b.Q.value=.5;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+l*.4);g.gain.linearRampToValueAtTime(0,t+l);s.connect(b).connect(g).connect(AC.destination);s.start(t);s.stop(t+l)}
 
+/* 7つのGⅠの専用ファンファーレ（書き下ろし・録音音源の演奏・歓声入り）。曲名:[ファイル, 曲の長さ(秒)]。読み込めないときは fanfare() の曲が鳴る */
+const FFN={'日本ダービー':['derby',22.1],'有馬記念':['arima',25.45],'天皇賞（秋）':['tenno_aki',23.83],'桜花賞':['oka',18.24],'菊花賞':['kikka',18.66],'天皇賞（春）':['tenno_haru',19.22],'宝塚記念':['takarazuka',18.72]},FFB={};let FFS=null;
+const ffLoad=n=>{const x=FFN[n];if(!x||!AC||FFB[n])return;FFB[n]=1;fetch('fanfare/'+x[0]+'.mp3').then(q=>{if(!q.ok)throw 0;return q.arrayBuffer()}).then(b=>new Promise((k,g)=>AC.decodeAudioData(b,k,g))).then(b=>{FFB[n]=b}).catch(()=>{delete FFB[n]})};
+const ffStop=()=>{if(!FFS)return;const[s,g]=FFS,t=AC.currentTime;FFS=null;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.25);try{s.stop(t+.3)}catch{}};
+const ffPlay=n=>{const b=FFB[n];if(!snd||!AC||!b?.duration)return 0;ffStop();const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;g.gain.value=.9;s.connect(g).connect(AC.destination);s.start();const me=FFS=[s,g];s.onended=()=>{if(FFS===me)FFS=null};return FFN[n][1]};
+const ffEx=n=>FFN[n]?FFN[n][1]+1.2-9.5:0; // いつもの演出より長い分（秒）
 /* ===== 中継風の演出：タイトル → 出走掲示板 → ファンファーレ → ゲートイン ===== */
 const GR=g=>({3:'GⅢ',4:'GⅡ',5:'GⅠ',6:'GⅠ'})[g]||'',sfn=c=>c.sf==='芝'?'芝':'ダート';
 const cond3=r=>r.f?'牝馬限定':'';
 let TV=0;
 function broadcast(r,f,then){
  const el=$('#tv'),id=++TV,box=$('#tb'),cv=$('#tc'),c=r.c,me=focus(f),se=seaOf(yOf(r.a)),sky=r.wet>1?'雨':r.wet?'曇':'晴',no=r.g>=2?11:r.g?8:r.lb==='新馬'?5:3,big=r.g>=5;
- el.classList.add('on');cancelAnimationFrame(amb);wake();let k=-1,timer=0,t0=0,mode='';
+ el.classList.add('on');cancelAnimationFrame(amb);wake();ffLoad(r.n);let k=-1,timer=0,t0=0,mode='';
  const top=[...f].sort((a,b)=>a.pop-b.pop);
  const sc=[()=>{mode='pan';box.innerHTML=`<div class="tt ${big?'g1':''}"><p>${r.big?'大一番':r.g>=3?'本日のメインレース':c.v+'競馬'}</p>${GR(r.g)?`<b class="bd G${Math.min(5,r.g)-2}">${GR(r.g)}</b>`:''}<h1>${r.n}</h1><p>${c.v} ${no}R　${ageOf(r.a)}歳${+ageOf(r.a)>2?'':''}　${cond3(r)}</p><p class="ln">${sfn(c)}${r.d}m（${c.io==='直線'?'直線':c.dir+c.io}）　${sky}　${sfn(c)}：${WET[r.wet]}</p></div>`;
    if(snd&&AC){[[0,0],[7,.12],[12,.24],[16,.36]].forEach(([n,a])=>tone(261.6*2**(n/12),a,1.2,.06))}return big?3600:2800},
   ()=>{mode='pan';box.innerHTML=`<div class="led"><div class="lh"><span>${c.v} ${no}R</span><span>${r.n}</span><span>発走</span></div>${f.map(x=>`<div class="lr ${x.pid?'me':''}"><b style="background:${x.cap[0]};color:${x.cap[1]}">${x.no}</b><span>${esc(x.n)}</span><span>${esc(x.jn)}</span><span>${x.odds.toFixed(1)}</span></div>`).join('')}<div class="lf">単勝オッズ　1番人気 ${top[0].no}番　${sky}　${WET[r.wet]}</div></div>`;return 5200},
-  ()=>{mode='fan';box.innerHTML=`<div class="ff"><b>${GR(r.g)} ${r.n}</b><span>ファンファーレ</span></div>`;let l=3;if(snd&&AC)l=fanfare(r);roar(big?.22:.1,l+1.5);return 9500},
+  ()=>{mode='fan';box.innerHTML=`<div class="ff"><b>${GR(r.g)} ${r.n}</b><span>ファンファーレ</span></div>`;const w=(9.5+ffEx(r.n))*1000;if(ffPlay(r.n))return w;let l=3;if(snd&&AC)l=fanfare(r);roar(big?.22:.1,l+1.5);return w},
   ()=>{mode='gate';box.innerHTML=`<div class="ff"><b>各馬、ゲートに収まりました</b><span>${me.no}番 ${esc(me.n)}　${esc(me.jn)}騎手</span></div>`;return 1700}];
  if(!r.big)sc.splice(1,2);$('#ts').hidden=true;$('#tn').hidden=true;
  const next=()=>{clearTimeout(timer);if(id!==TV)return;if(++k>=sc.length)return end();timer=setTimeout(next,sc[k]())};
@@ -1433,7 +1439,7 @@ function pump(){ // いまの進み具合に画面を合わせる
  if(S.stage==='end'&&Y()>=S.t&&!['result','end','log','over'].includes(G.scr)){G.scr='end';V.end=0;G.ag=0;trayOff();draw();[[523,0],[659,.14],[784,.28],[1047,.42],[784,.62],[1047,.76]].forEach(([q,a])=>tone(q,a,.55,.08))}
 }
 function openPad(rr){ // 出走表を受け取る
- const r=rOf(rr),f=dress(cl(rr.f)),me=f.find(x=>x.me);if(me){const i=G.hs.findIndex((x,i)=>(i===G.hi?G.h:x.h).id===me.hid);if(i>=0)sel(i)}
+ if(rr.big)ffLoad(rOf(rr).n);const r=rOf(rr),f=dress(cl(rr.f)),me=f.find(x=>x.me);if(me){const i=G.hs.findIndex((x,i)=>(i===G.hi?G.h:x.h).id===me.hid);if(i>=0)sel(i)}
  E={rid:rr.id,rr:cl(rr),r,f,me:!!me,h:me?.hid,j:rr.jk[ME.pid],want:rr.jk[ME.pid],pk:{y:me?.hz.s??1,p:1,w:1},b:{v:0,t:0,m:0,sel:[],u:3,list:[]}};V.entry=0;for(const k of['fld','jky','news','tik'])delete PG[k];pads();tone(988,0,.15,.06);tone(1319,.12,.3,.06)}
 function pads(){const rr=E.rr;E.j=rr.jk[ME.pid];E.busy=new Map();E.f.forEach(x=>{if(x.cj!==undefined)E.busy.set(x.cj,{no:x.no})});for(const p in rr.jk)if(p!==ME.pid)E.busy.set(rr.jk[p],{no:E.f.find(x=>x.pid===p).no});rides(E.f,E.r,rr.jk,{[ME.pid]:E.pk});price(E.f,.9,'odds')}
 function padSync(rr){const a=JSON.stringify(E.rr.jk),b=JSON.stringify(rr.jk);E.rr=cl(rr);if(a!==b){pads();if(E.want!==E.j&&Object.entries(rr.jk).some(([p,j])=>p!==ME.pid&&j===E.want)){toast(`${JK[E.want].n}騎手は先に頼まれていました`);E.want=E.j}if(!dlg.open)draw()}}

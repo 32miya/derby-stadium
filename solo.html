@@ -1068,22 +1068,27 @@ function fanfare(r,ctx=AC,out){ // 戻り値は長さ（秒）
  return p*b+.8}
 function roar(v,l){if(!snd||!AC)return;const s=AC.createBufferSource(),b=AC.createBiquadFilter(),g=AC.createGain(),t=AC.currentTime;s.buffer=nb;s.loop=true;b.type='bandpass';b.frequency.value=900;b.Q.value=.5;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+l*.4);g.gain.linearRampToValueAtTime(0,t+l);s.connect(b).connect(g).connect(AC.destination);s.start(t);s.stop(t+l)}
 
+/* 7つのGⅠの専用ファンファーレ（書き下ろし・録音音源の演奏・歓声入り）。曲名:[ファイル, 曲の長さ(秒)]。読み込めないときは fanfare() の曲が鳴る */
+const FFN={'日本ダービー':['derby',22.1],'有馬記念':['arima',25.45],'天皇賞（秋）':['tenno_aki',23.83],'桜花賞':['oka',18.24],'菊花賞':['kikka',18.66],'天皇賞（春）':['tenno_haru',19.22],'宝塚記念':['takarazuka',18.72]},FFB={};let FFS=null;
+const ffLoad=n=>{const x=FFN[n];if(!x||!AC||FFB[n])return;FFB[n]=1;fetch('fanfare/'+x[0]+'.mp3').then(q=>{if(!q.ok)throw 0;return q.arrayBuffer()}).then(b=>new Promise((k,g)=>AC.decodeAudioData(b,k,g))).then(b=>{FFB[n]=b}).catch(()=>{delete FFB[n]})};
+const ffStop=()=>{if(!FFS)return;const[s,g]=FFS,t=AC.currentTime;FFS=null;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.25);try{s.stop(t+.3)}catch{}};
+const ffPlay=n=>{const b=FFB[n];if(!snd||!AC||!b?.duration)return 0;ffStop();const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;g.gain.value=.9;s.connect(g).connect(AC.destination);s.start();const me=FFS=[s,g];s.onended=()=>{if(FFS===me)FFS=null};return FFN[n][1]};
 /* ===== 中継風の演出：タイトル → 出走掲示板 → ファンファーレ → ゲートイン ===== */
 const GR=g=>({3:'GⅢ',4:'GⅡ',5:'GⅠ',6:'GⅠ'})[g]||'',sfn=c=>c.sf==='芝'?'芝':'ダート';
 const cond3=r=>r.f?'牝馬限定':'';
 let TV=0;
 function broadcast(r,f,then){
  const el=$('#tv'),id=++TV,box=$('#tb'),cv=$('#tc'),c=r.c,me=f.find(x=>x.me),se=seaOf(yOf(r.a)),sky=r.wet>1?'雨':r.wet?'曇':'晴',no=r.g>=2?11:r.g?8:r.lb==='新馬'?5:3,big=r.g>=5;
- el.classList.add('on');cancelAnimationFrame(amb);wake();let k=-1,timer=0,t0=0,mode='';
+ el.classList.add('on');cancelAnimationFrame(amb);wake();ffLoad(r.n);let k=-1,timer=0,t0=0,mode='';
  const top=[...f].sort((a,b)=>a.pop-b.pop);
  const sc=[()=>{mode='pan';box.innerHTML=`<div class="tt ${big?'g1':''}"><p>${r.g>=3?'本日のメインレース':c.v+'競馬'}</p>${GR(r.g)?`<b class="bd G${Math.min(5,r.g)-2}">${GR(r.g)}</b>`:''}<h1>${r.n}</h1><p>${c.v} ${no}R　${ageOf(r.a)}歳${+ageOf(r.a)>2?'':''}　${cond3(r)}</p><p class="ln">${sfn(c)}${r.d}m（${c.io==='直線'?'直線':c.dir+c.io}）　${sky}　${sfn(c)}：${WET[r.wet]}</p></div>`;
    if(snd&&AC){[[0,0],[7,.12],[12,.24],[16,.36]].forEach(([n,a])=>tone(261.6*2**(n/12),a,1.2,.06))}return big?3600:2600},
   ()=>{mode='pan';box.innerHTML=`<div class="led"><div class="lh"><span>${c.v} ${no}R</span><span>${r.n}</span><span>発走</span></div>${f.map(x=>`<div class="lr ${x.me?'me':''}"><b style="background:${x.cap[0]};color:${x.cap[1]}">${x.no}</b><span>${esc(x.n)}</span><span>${esc(x.jn)}</span><span>${x.odds.toFixed(1)}</span></div>`).join('')}<div class="lf">単勝オッズ　1番人気 ${top[0].no}番　${sky}　${WET[r.wet]}</div></div>`;return 5200},
-  ()=>{mode='fan';box.innerHTML=`<div class="ff"><b>${GR(r.g)} ${r.n}</b><span>ファンファーレ</span></div>`;let l=3;if(snd&&AC)l=fanfare(r);roar(big?.22:.1,l+1.5);return l*1000+500},
+  ()=>{mode='fan';box.innerHTML=`<div class="ff"><b>${GR(r.g)} ${r.n}</b><span>ファンファーレ</span></div>`;const q=ffPlay(r.n);if(q)return q*1000+1200;let l=3;if(snd&&AC)l=fanfare(r);roar(big?.22:.1,l+1.5);return l*1000+500},
   ()=>{mode='gate';box.innerHTML=`<div class="ff"><b>各馬、ゲートに収まりました</b><span>${me.no}番 ${esc(me.n)}　${esc(me.jn)}騎手</span></div>`;return 1700}];
  const next=()=>{clearTimeout(timer);if(id!==TV)return;if(++k>=sc.length)return end();timer=setTimeout(next,sc[k]())};
  const end=()=>{if(id!==TV)return;TV++;clearTimeout(timer);el.classList.remove('on');then()};
- $('#tn').onclick=next;$('#ts').onclick=end;next();
+ $('#tn').onclick=()=>{ffStop();next()};$('#ts').onclick=()=>{ffStop();end()};next();
  const fr=t=>{if(id!==TV)return;t0||=t;const e=(t-t0)/1000,[x,w,h]=fit(cv);if(w){x.save();FL=c.dir==='右'?-1:1;if(FL<0){x.translate(w,0);x.scale(-1,1)}const hor=h*.46,o={dirt:c.sf==='ダ',wet:r.wet,ex:e+.1,v:WV[c.v]?c.v:undefined};
    if(mode==='pan'){const cam=calm?0:e*34;land(x,w,h,cam,se,hor,{...o,stand:w*.5-cam*.55,sw:900})}
    else{land(x,w,h,200,se,hor,{...o,stand:mode==='fan'?-30:w+99,sw:w+60});const K=h/620,n=f.length;f.forEach((z,i)=>{const u=i/(n-1);if(mode==='fan')horse(x,((i*83+e*26)%(w+260))-130,hor+50+u*(h*.34),K*(.62+u*.3),e*4+i,z,true);else horse(x,w*.42+u*26-13,hor+44+u*(h*.36),K*(.7+u*.3),i,z,true)});
