@@ -480,17 +480,23 @@ const amark=v=>v>=72?'◎':v>=54?'○':v>=38?'▲':'×';
 function cEdge(c,s){return[-.13,0,.09,.17][s]+(Math.min(c.str,660)-400)/1000*[-.5,-.15,.25,.4][s]}
 const pEdge=(k,s)=>[-.05,-.02,.025,.045][s]*clamp(k-1.5,-1.5,3); // 逃げ馬の数kで変わる展開の有利不利
 const power=(x,r)=>x.S*.45+x.A*.25+x.G*.12+Math.min(0,x.T-need(r.d))*.35-(x.sp||0)*22;
-function price(f,k,key){ // k=票の読み違いの大きさ。単勝控除率20%
- const e=f.map(x=>Math.exp((x.q+x.nz*k)/5.4)),m=e.reduce((a,b)=>a+b,0);f.forEach((x,i)=>{x.p=Math.max(e[i]/m,.0016);x[key]=clamp(Math.round(8/x.p)/10,1.1,499)});
+/* 世間の評価：実力(q)に、世間の思い込み(nz)を足したもの。オッズと人気順はここから決まる。実力との差が「人気薄の実力馬」と「過剰人気」になる
+   qt=特技まで含めた実力の見積もり（馬主の馬は q に特技の強みが入り切らないので足す。係数は約7500レースの勝率から合わせた）, VS=思い込みの大きさ, VT=票の散り方, k=締め切りまでに動く票の大きさ */
+const VS=7,VT=10.7,own=x=>x.me||x.pid;
+const vote=x=>{const v=Math.sin(Math.round(x.nz*1000)*12.9898+x.no*78.233)*43758.5453;return(v-Math.floor(v)-.5)*3.46}; // 票の動き。出走表が同じなら、いつ計算しても同じ
+function worth(f){const av=f.reduce((s,x)=>s+x.q,0)/f.length;f.forEach(x=>{x.qt=own(x)?x.q+5+1.2*Object.values(x.z||{}).filter(Boolean).length+.7*(x.q-av):x.q;x.pv=x.qt+x.nz*VS*(own(x)?.8:1)})}
+function price(f,k,key){ // 単勝控除率20%。人気順は、必ずオッズの低い順
+ worth(f);const v=f.map(x=>x.pv+vote(x)*k*1.5),t=Math.max(...v),e=v.map(q=>Math.exp((q-t)/VT)),m=e.reduce((a,b)=>a+b,0);f.forEach((x,i)=>{x.p=Math.max(e[i]/m,.0016);x[key]=clamp(Math.round(8/x.p)/10,1.1,499)});
  [...f].sort((a,b)=>b.p-a.p).forEach((x,i)=>x.pop=i+1)}
 /* 強い牧場には強敵が集まる。fame=牧場の実績(0〜1)。いま走っている馬の勝ちは、次の代から数える */
 const GUP=2.5,FAMEUP={3:2,4:4.5,5:8,6:10},fame=()=>Math.min(1,(G.hall||[]).slice(0,3).reduce((s,x)=>s+(x.g1?.length||0),0)/9);
+const zOf=h=>({sa:has(h,'坂巧者'),su:has(h,'鋭い末脚'),lo:has(h,'息の長い脚'),ko:has(h,'勝負根性'),st:has(h,'好スタート')});
 function field(r){
  const h=G.h,ag=ageOf(r.a),nn=r.g>=5?14:r.g>=3?12:10,f=[],m=Math.floor(yOf(r.a)/2)+1,w=rnd()-(m===6||m===7?.12:0);
  r.wet=w<.05?3:w<.15?2:w<.33?1:0;
  const lv=(r.lv||BASE[r.g])+(ag===2?-3:ag===3&&yOf(r.a)<12?-1:1)+(r.g>=3?Math.min(6,(G.gen-1)*.8)+fame()*FAMEUP[r.g]+GUP:Math.min(4,(G.gen-1)*.5));
  const [S,T,A,Gu]=eff(h,r.a),c=1+(G.cond-3)*.02-Math.max(0,G.fat-35)*.0016;
- f.push({n:h.n,me:1,b:{S:S*c,T:T*c,A:A*c,G:Gu*c},sp:clamp((70-h.ap[r.c.sf==='芝'?'t':'d'])*.009,0,.4),style:h.style,coat:h.coat,mz:mzOf(h),push:1,path:1});
+ f.push({n:h.n,me:1,b:{S:S*c,T:T*c,A:A*c,G:Gu*c},sp:clamp((70-h.ap[r.c.sf==='芝'?'t':'d'])*.009,0,.4),style:h.style,coat:h.coat,mz:mzOf(h),push:1,path:1,z:zOf(h)});
  if(r.g>=3&&r.c.sf==='芝')for(const v of G.rivals){if(v.sex==='牡'&&r.f)continue;
   if(rnd()<(r.g>=5?.85:.35)-Math.abs(v.best-r.d)/1500){const k=gf(v,r.a)*(ag===2?.88:.97);f.push({n:v.n,rv:v.id,S:v.P[0]*k,T:Math.max(v.P[1]*k,need(r.d)+2),A:v.P[2]*k,G:v.P[3]*k,style:v.style,coat:v.coat,mz:mzOf(v)})}}
  const used=new Set([...f.map(x=>x.n),...(G.rivals||[]).map(v=>v.n),...G.studs.map(v=>v.n)]),star=r.g>=5?1:r.g===4?.75:r.g===3?.5:0;
@@ -515,7 +521,7 @@ function ride(E){ // 作戦と騎手を自分の馬に反映
  me.S=me.b.S*k;me.A=me.b.A*k;me.G=me.b.G*k;me.T=me.b.T*(1+(j.sk-66)*.0012);me.jn=j.n;
  const care=jCare(j,a);me.kk=Math.max(0,-t)*.42*care; // 掛かる確率
  me.wall=[.62,.2,0][me.path]*[.1,.5,1,1][me.style]*care*(h.tmp===3&&me.path!==2?1.6:1)*1.5; // 前が壁になる確率
- if(has(h,'折り合い'))me.kk=0;me.z={sa:has(h,'坂巧者'),su:has(h,'鋭い末脚'),lo:has(h,'息の長い脚'),ko:has(h,'勝負根性'),st:has(h,'好スタート')};me.moody=h.tmp===5?1.9:1;const nk=E.f.filter(x=>x.style===0).length,zz=me.z;E.f.forEach(x=>{if(x!==me)x.q=(x.q0??=x.q)+pEdge(nk,x.style)*18});me.q=power(me,E.r)+(cEdge(E.r.c,me.style)+pEdge(nk,me.style)+(zz.su?.05:0)+(zz.ko?.04:0)+(zz.st?.04:0))*18}
+ if(has(h,'折り合い'))me.kk=0;me.z=zOf(h);me.moody=h.tmp===5?1.9:1;const nk=E.f.filter(x=>x.style===0).length,zz=me.z;E.f.forEach(x=>{if(x!==me)x.q=(x.q0??=x.q)+pEdge(nk,x.style)*18});me.q=power(me,E.r)+(cEdge(E.r.c,me.style)+pEdge(nk,me.style)+(zz.su?.05:0)+(zz.ko?.04:0)+(zz.st?.04:0))*18}
 /* ===== 馬券 ===== */
 const BT=['単勝','複勝','馬連','馬単','ワイド','3連複','3連単'],BN=[1,1,2,2,2,3,3],ORDR=[0,0,0,1,0,0,1],BU=[1,2,5,10,20,50,100,200,500],BMAX=3000; // 金額は万円
 function odd(t,c,f){ // 100円あたりの払戻（円）。c は馬番の並び
@@ -532,11 +538,11 @@ function combos(t,m,sel){ // m=0通常 1ボックス 2軸1頭流し
 function hit(t,c,o){const n=o.slice(0,3).map(x=>x.no);return t===0?c[0]===n[0]:t===1?n.includes(c[0]):t===2?n.slice(0,2).includes(c[0])&&n.slice(0,2).includes(c[1]):t===3?c[0]===n[0]&&c[1]===n[1]:t===6?c.every((x,i)=>x===n[i]):c.every(x=>n.includes(x))}
 function settle(E,o){const f=E?.f,L=E?.b?.list||[];if(!L.length)return null;let buy=0,ret=0;const rows=L.map(b=>{let r=0;b.c.forEach(c=>{if(hit(b.t,c,o))r+=odd(b.t,c,f)/100*b.u});r=Math.floor(r*10)/10;buy+=b.u*b.c.length;ret+=r;return{t:b.t,l:b.l,u:b.u,n:b.c.length,r}});return{buy,ret:Math.floor(ret),rows}}
 const spent=E=>(E.b?.list||[]).reduce((s,b)=>s+b.u*b.c.length,0),room=E=>Math.max(0,Math.min(BMAX,G.money-JK[E.j].fee)-spent(E));
-/* 競馬新聞：4人の記者の印、近走、追い切り評価、指数。追い切り評価はオッズに反映されにくい情報 */
+/* 競馬新聞：4人の記者の印（人気重視・バランス・穴ねらい・追い切り重視）、近走、追い切り評価、指数。追い切り評価はオッズに反映されにくい情報 */
 function paper(E){
  const f=E.f,mk=['◎','○','▲','△','△'];f.forEach(x=>{x.d0=gauss();x.tk=x.d0+gauss()*.55;x.mk=[]});
- [1.2,2,3.4,1.8].forEach((n,k)=>{[...f].sort((a,b)=>b.pv-a.pv||0).map(x=>[x,x.q+gauss()*n+(k===3?x.d0*2.4:0)]).sort((a,b)=>b[1]-a[1]).forEach(([x],i)=>x.mk[k]=mk[i]||'')});
- const av=f.reduce((s,x)=>s+x.q,0)/f.length;f.forEach(x=>{x.ix=Math.round(clamp(60+(x.q-av)*2.6+gauss()*2,20,99));x.past=x.me?G.h.rec.slice(-3).reverse().map(q=>q.p):E.r.lb==='新馬'?[]:[0,0,0].map(()=>clamp(Math.round(5.5-(x.q-av)*.55+gauss()*3),1,16))})}
+ [[.9,1.5],[.7,4],[.6,7],[.7,4]].forEach(([w,n],k)=>{[...f].map(x=>[x,x.pv*w+x.qt*(1-w)+gauss()*n+(k===3?x.d0*2:0)]).sort((a,b)=>b[1]-a[1]).forEach(([x],i)=>x.mk[k]=mk[i]||'')});
+ const av=f.reduce((s,x)=>s+x.qt,0)/f.length;f.forEach(x=>{x.ix=Math.round(clamp(60+(x.pv*.7+x.qt*.3-av+gauss()*6)*1.4,20,99));x.past=x.me?G.h.rec.slice(-3).reverse().map(q=>q.p):E.r.lb==='新馬'?[]:[0,0,0].map(()=>clamp(Math.round(5.5-(x.pv-av)*.45+gauss()*3),1,16))})}
 const tkm=v=>v>1.05?'A':v>.2?'B':v>-.8?'C':'D';
 const word=(x,E)=>{const c=E.r.c,nk=E.f.filter(z=>z.style===0).length,a=[x.tk>1.05?'追い切りの動きは今回一番の部類。':x.tk>.2?'動きは軽快で、仕上がりは良い。':x.tk>-.8?'追い切りは平凡。変わり身は小さい。':'動きが重く、太め残りか。'];
  a.push([nk<2?'楽に逃げられそうで怖い。':'逃げ争いが激しく、楽はできない。',c.str<340?'小回りで前に行ける脚が生きる。':'好位から流れに乗れるかが鍵。',c.str>400?'長い直線は歓迎。':'直線が短く、早めに動きたい。',nk>1?'前がやり合えば出番。':'流れが遅いと届かない。'][x.style]);return a.join('')};
