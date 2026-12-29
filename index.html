@@ -1185,8 +1185,8 @@ function fanfare(r,ctx=AC,out){ // 戻り値は長さ（秒）
  return p*b+.8}
 function roar(v,l){if(!snd||!AC)return;const s=AC.createBufferSource(),b=AC.createBiquadFilter(),g=AC.createGain(),t=AC.currentTime;s.buffer=nb;s.loop=true;b.type='bandpass';b.frequency.value=900;b.Q.value=.5;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+l*.4);g.gain.linearRampToValueAtTime(0,t+l);s.connect(b).connect(g).connect(AC.destination);s.start(t);s.stop(t+l)}
 
-/* 7つのGⅠの専用ファンファーレ（書き下ろし・録音音源の演奏・歓声入り）。曲名:[ファイル, 曲の長さ(秒)]。読み込めないときは fanfare() の曲が鳴る */
-const FFN={'日本ダービー':['derby',22.1],'有馬記念':['arima',25.45],'天皇賞（秋）':['tenno_aki',23.83],'桜花賞':['oka',18.24],'菊花賞':['kikka',18.66],'天皇賞（春）':['tenno_haru',19.22],'宝塚記念':['takarazuka',18.72]},FFB={};let FFS=null;
+/* 12のGⅠの専用ファンファーレ（書き下ろし・録音音源の演奏・歓声入り）。曲名:[ファイル, 曲の長さ(秒)]。読み込めないときは fanfare() の曲が鳴る */
+const FFN={'日本ダービー':['derby',22.1],'有馬記念':['arima',25.45],'天皇賞（秋）':['tenno_aki',23.83],'桜花賞':['oka',18.24],'菊花賞':['kikka',18.66],'天皇賞（春）':['tenno_haru',19.22],'宝塚記念':['takarazuka',18.72],'皐月賞':['satsuki',17.52],'オークス':['oaks',24.29],'大阪杯':['osaka',24.24],'安田記念':['yasuda',15.99],'ジャパンカップ':['japan_cup',24.84]},FFB={};let FFS=null;
 const ffLoad=n=>{const x=FFN[n];if(!x||!AC||FFB[n])return;FFB[n]=1;fetch('fanfare/'+x[0]+'.mp3').then(q=>{if(!q.ok)throw 0;return q.arrayBuffer()}).then(b=>new Promise((k,g)=>AC.decodeAudioData(b,k,g))).then(b=>{FFB[n]=b}).catch(()=>{delete FFB[n]})};
 const ffStop=()=>{if(!FFS)return;const[s,g]=FFS,t=AC.currentTime;FFS=null;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.25);try{s.stop(t+.3)}catch{}};
 const ffPlay=n=>{const b=FFB[n];if(!snd||!AC||!b?.duration)return 0;ffStop();const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;g.gain.value=.9;s.connect(g).connect(AC.destination);s.start();const me=FFS=[s,g];s.onended=()=>{if(FFS===me)FFS=null};return FFN[n][1]};
