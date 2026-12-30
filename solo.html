@@ -210,7 +210,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}.tri button{min-height:
 @media(max-height:690px){.mk9{grid-auto-rows:minmax(30px,1fr)}.mk9 small{display:none}.mc .bt button{min-height:40px}.mx.s{display:none}}
 .mc>*{flex-shrink:0}.t3 .bt button{min-height:42px}.t3 .mk9{grid-auto-rows:minmax(29px,1fr)}.t3 .mk9 small,.t3 .mx.s{display:none}.t3{gap:4px}.t3 .mrw{gap:1px}.t3 .mrw p{line-height:1.2}.t3 .sty button{min-height:32px}.t3 .mk9 button{border-top-width:4px}
 .nvh span{flex:1;min-width:0;text-overflow:ellipsis}.nvh button{flex:none;min-height:30px;padding:0 9px;border:1px solid #fff;border-radius:6px;background:none;color:#fff;font:700 calc(13px*var(--tz,1))/1 "Zen Kaku Gothic New",sans-serif;margin:3px 0}.mkh{display:grid;grid-template-columns:32px 1fr;gap:8px 8px;align-items:baseline;margin:8px 0 14px;font-size:calc(15px*var(--tz,1));line-height:1.45}.mkh>b{font-size:calc(22px*var(--tz,1));text-align:center;line-height:1}.mkh>b.h{color:#c8161f}.ppn{font:700 calc(21px*var(--tz,1))/1 "Barlow Condensed",sans-serif;text-align:center;white-space:nowrap}.ppn small{display:block;font:700 calc(11px*var(--tz,1))/1.2 "Zen Kaku Gothic New",sans-serif}.ppn.t{color:var(--red)}
-.gcp{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:12px;right:12px;color:#10271d;background:#fffffff2;border-radius:10px;padding:8px 14px;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}.gcp b{font-size:calc(23px*var(--tz,1));line-height:1.3;border-bottom:4px solid}.gcp span{font-weight:700;font-size:calc(16px*var(--tz,1))}.gcp p{flex:1 0 100%;margin:2px 0 0;font-size:calc(14px*var(--tz,1));line-height:1.45}</style>
+.gcp{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:12px;right:12px;color:#10271d;background:#fffffff2;border-radius:10px;padding:8px 14px;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}.gcp b{font-size:calc(23px*var(--tz,1));line-height:1.3;border-bottom:4px solid}.gcp span{font-weight:700;font-size:calc(16px*var(--tz,1))}.gcp p{flex:1 0 100%;margin:2px 0 0;font-size:calc(14px*var(--tz,1));line-height:1.45}.glb{border:1px solid var(--line);border-radius:10px;padding:5px 10px 3px;flex:none}.glb>div{display:flex;justify-content:space-between;font-size:calc(14px*var(--tz,1));font-weight:700}.glb b{color:var(--turf)}.glb svg{display:block;width:100%;height:56px}@media(max-height:690px){.glb{padding:3px 10px 0}.glb svg{height:54px}.t1 h2{display:none}.t1 .st{min-height:25px}}</style>
 <section id="gym" aria-label="調教"><div id="gt"></div><canvas id="gc"></canvas><div id="gm"><i id="zg"></i><i id="zp"></i><i id="mk"></i></div><div id="gr" aria-live="polite"></div><div id="gb"></div></section>
 <section id="tv" aria-label="レース中継"><canvas id="tc"></canvas><div id="tb"></div><div class="two"><button class="alt" id="ts">すぐ発走</button><button class="go" id="tn">次へ</button></div></section>
 <dialog id="dlg"></dialog>
@@ -357,8 +357,19 @@ const abs=()=>12+G.t,ageOf=a=>2+Math.floor(a/24),yOf=a=>a%24;
 const when=a=>`${Math.floor(yOf(a)/2)+1}月${a%2?'後半':'前半'}`;
 const DEAD=40; // 未勝利戦の締め切り：3歳9月に入った時点
 const LAST=119; // 6歳12月後半
-const gf=(h,a)=>{const c=GROW[h.grow][1],y=(a-12)/24+.0;const x=clamp((a-24)/24+.5,0,2);const i=Math.min(1,Math.floor(x));return(c[i]+(c[i+1]-c[i])*(x-i))*(1-[.07,.045,.02][h.grow]*Math.max(0,a-66)/24)}; // 5歳からは、成長型に応じて少しずつ衰える
-const eff=(h,a=abs())=>h.C.map((c,i)=>i===4?h.P[4]:c*gf(h,a));
+/* 年齢による力の変わり方。3歳夏=1 を基準に、型ごとの節目の値を結ぶ。
+   普通=5歳が円熟期 / 早熟=2〜3歳が盛りで、古馬になると少しずつ伸び悩む / 晩成=5〜6歳が盛り。
+   牝馬は少し早く仕上がり、ダートが得意な馬は盛りが長い。根性は、年を取っても下がらない（経験でしのぐ） */
+const GAGE=[12,36,48,60,72,90,105,119],GCV=[[.96,1,1,.985,.965,.945,.93,.915],[.87,1,1.015,1.035,1.05,1.05,1.03,1],[.78,.95,1,1.04,1.07,1.1,1.1,1.08]];
+const gAt=(k,a)=>{const c=GCV[k];if(a<=GAGE[0])return c[0];for(let i=1;i<GAGE.length;i++)if(a<=GAGE[i])return c[i-1]+(c[i]-c[i-1])*(a-GAGE[i-1])/(GAGE[i]-GAGE[i-1]);return c.at(-1)};
+const gAge=(h,a)=>{if(h.sex==='牝')a+=clamp((a-36)*.35,0,6);const d=h.ap&&h.ap.d>h.ap.t,p=[48,72,96][h.grow]; // d=ダート向き。盛りを過ぎてからの進み方が半分
+ return d&&a>p?p+(a-p)*.5:a};
+const gf=(h,a)=>gAt(h.grow,gAge(h,a)),gTop=(h,a)=>{const x=gAge(h,a);let m=gAt(h.grow,x);GAGE.forEach(q=>{if(q<x)m=Math.max(m,gAt(h.grow,q))});return m}; // gTop=これまでの盛り
+const eff=(h,a=abs())=>h.C.map((c,i)=>i===4?h.P[4]:c*(i===3?gTop(h,a):gf(h,a)));
+/* いまの時期の呼び名 */
+const gNow=(h,a)=>{const n=gf(h,a),t=gTop(h,a),L=gf(h,Math.min(119,a+12))-n;return n<t-.004?(L>0?'持ち直し':n>t-.03?'ゆるやかな下り坂':'力の衰え'):a<36?L>.02?'成長中':'盛り':L>.012?'本格化へ':'盛り'};
+const gLine=(h,a)=>{const X=t=>8+(t-12)/107*284,Y=v=>40-(v-.76)/.36*34,P=[];for(let t=12;t<=119;t+=3)P.push(`${X(t).toFixed(1)},${Y(gf(h,t)).toFixed(1)}`);return`<div class="glb"><div><b>${GROW[h.grow][0]}型</b><span>いまは「${gNow(h,a)}」</span></div><svg viewBox="0 0 300 58" role="img" aria-label="年齢による力の変わり方">${[24,48,72,96].map(t=>`<path d="M${X(t)} 4V42" stroke="#cfdcd4"/>`).join('')}<polyline points="${P.join(' ')}" fill="none" stroke="#1c6b3f" stroke-width="3" stroke-linejoin="round"/><circle cx="${X(a)}" cy="${Y(gf(h,a))}" r="5.5" fill="#d3222a" stroke="#fff" stroke-width="2"/>${[2,3,4,5,6].map((y,i)=>`<text x="${[14,54,118,181,250][i]+(i?8:0)}" y="55" font-size="12" fill="#4b5a52">${y}歳</text>`).join('')}</svg></div>`};
+const agUp=a=>a<48?0:(gAt(1,Math.min(a,90))-1)*66; // 4歳からの相手の強さ：ふつうの馬が本格化する分だけ上げる
 const need=d=>Math.max(5,(d/16.9*1.1-70)/1.6); // その距離に必要なスタミナ
 const reach=T=>Math.round((70+1.6*T)/1.1*16.9/200)*200; // こなせる距離
 function start(foal,nm){
@@ -508,7 +519,7 @@ const zOf=h=>({sa:has(h,'坂巧者'),su:has(h,'鋭い末脚'),lo:has(h,'息の�
 function field(r){
  const h=G.h,ag=ageOf(r.a),nn=r.g>=5?14:r.g>=3?12:10,f=[],m=Math.floor(yOf(r.a)/2)+1,w=rnd()-(m===6||m===7?.12:0);
  r.wet=w<.05?3:w<.15?2:w<.33?1:0;
- const lv=(r.lv||BASE[r.g])+(ag===2?-3:ag===3&&yOf(r.a)<12?-1:1)+(r.g>=3?Math.min(6,(G.gen-1)*.8)+fame()*FAMEUP[r.g]+GUP:Math.min(4,(G.gen-1)*.5));
+ const lv=(r.lv||BASE[r.g])+(ag===2?-3:ag===3&&yOf(r.a)<12?-1:1)+agUp(r.a)+(r.g>=3?Math.min(6,(G.gen-1)*.8)+fame()*FAMEUP[r.g]+GUP:Math.min(4,(G.gen-1)*.5));
  const [S,T,A,Gu]=eff(h,r.a),c=1+(G.cond-3)*.02-Math.max(0,G.fat-35)*.0016;
  f.push({n:h.n,me:1,b:{S:S*c,T:T*c,A:A*c,G:Gu*c},sp:clamp((70-h.ap[r.c.sf==='芝'?'t':'d'])*.009,0,.4),style:h.style,coat:h.coat,mz:mzOf(h),push:1,path:1,z:zOf(h)});
  if(r.g>=3&&r.c.sf==='芝')for(const v of G.rivals){if(v.sex==='牡'&&r.f)continue;
@@ -1647,7 +1658,7 @@ const S={
   const log=`<p class="log ${G.bad?'bad':''}" id="log">${esc(G.log)}</p>`;
   let body;
   if(t===0)body=G.inj?`<h2>療養中（あと${G.inj}ターン）</h2><canvas data-g="8" class="big"></canvas><button class="go" data-a="heal">治るまで進める</button>${log}`:`${slots}${segs('l',LV,G.lv)}<div class="tr">${MENU.map((m,i)=>`<button class="${i===rc&&!full?'rec':''}" data-a="t${i}" ${G.act?'':'disabled'}><canvas data-g="${i}"></canvas><span class="lb">${m.n}<small>${m.d}</small></span>${m.sk?`<i class="ex"><u style="width:${Math.min(1,(h.sk[i]||0)/SKN)*100}%"></u></i>`:''}</button>`).join('')}</div><div class="two ${pl.length?'':'tri'}"><button class="alt" data-a="sim" ${full?'disabled':''}>おまかせ</button>${pl.length?`<button class="go" data-a="train">この${pl.length}本で調教</button>`:`<button class="alt" data-a="next2">次の半月へ</button><button class="go" data-a="ff">次の出走へ</button>`}</div>${log}`;
-  else if(t===1)body=`${AB.slice(0,4).map((n,i)=>`<div class="st"><span>${n}</span><i><s style="width:${h.P[i]}%"></s><u style="width:${h.C[i]}%"></u></i><span class="n">${Math.round(e[i])}</span>${gr(h.P[i])}</div>`).join('')}<div class="tags"><span class="tag">〜${reach(e[1])}m</span><span class="tag">丈夫さ ${gr(h.P[4])}</span><span class="tag">芝 ${gr(h.ap.t)}</span><span class="tag">ダート ${gr(h.ap.d)}</span><span class="tag">${TMP[h.tmp].n}</span><span class="tag">${STY[h.style]}が得意</span></div><h2>特技</h2>${pager('sk',MENU.map((m,i)=>m.sk?`<div class="sk ${(h.sk[i]||0)>=SKN?'on':''}"><b>${m.sk}</b><span>${m.st}</span><i><u style="width:${Math.min(1,(h.sk[i]||0)/SKN)*100}%"></u></i></div>`:'').filter(Boolean))}`;
+  else if(t===1)body=`${AB.slice(0,4).map((n,i)=>`<div class="st"><span>${n}</span><i><s style="width:${h.P[i]}%"></s><u style="width:${h.C[i]}%"></u></i><span class="n">${Math.round(e[i])}</span>${gr(h.P[i])}</div>`).join('')}${gLine(h,a)}<div class="tags"><span class="tag">〜${reach(e[1])}m</span><span class="tag">丈夫さ ${gr(h.P[4])}</span><span class="tag">芝 ${gr(h.ap.t)}</span><span class="tag">ダート ${gr(h.ap.d)}</span><span class="tag">${TMP[h.tmp].n}</span><span class="tag">${STY[h.style]}が得意</span></div><h2>特技</h2>${pager('sk',MENU.map((m,i)=>m.sk?`<div class="sk ${(h.sk[i]||0)>=SKN?'on':''}"><b>${m.sk}</b><span>${m.st}</span><i><u style="width:${Math.min(1,(h.sk[i]||0)/SKN)*100}%"></u></i></div>`:'').filter(Boolean))}`;
   else body=(maiden()?`<div class="nxb dl"><span>${h.rec.length?'未勝利戦を勝とう':'まずは新馬戦へ'}<br><b>3歳8月までに1勝</b></span><span style="text-align:right">あと半月${Math.max(0,DEAD-a)}回<br>勝てないと引退</span></div>`:'')+clsBar(h,a)+segs('q',['合うレース','G1だけ','すべて',...(ulNo(4)?[]:['海外'])],G.rf||0).replace('class="','class="sg4 ')+(G.rf===3?'<p class="note osn" style="text-align:center">遠征は自由です。国内だけでも名門になれます。</p>':'')+keCard()+pager('race'+(G.rf||0),ups().map((r,i)=>{const now=r.a===a;if(r.g===6)return osRow({...r,i});return`<div class="race"><span class="gd ${r.g===6?'W':r.g>2?GN[r.g]:''}">${r.lb}</span><span><b>${r.n}</b><small>${now?'今回':when(r.a)}　${agL(r)}　${r.c.v}${sfn(r.c)}${r.d}m${need(r.d)>e[1]+6?' 長め':''}<br>1着${yen(r.pz)}円${r.up?'　格上挑戦':''}${r.t?`　<span class="pr ${r.p>=1?'y':''}">${r.t}</span>`:''}${keMark(r)}</small></span>${r.ok&&!G.inj||(!now&&r.ok)?`<button class="${now?r.p<1?'lot':'':'aim'}" data-a="r${i}">${now?r.p<1?'申込':'出走':'目標にする'}</button>`:`<button disabled>${r.ok?'療養中':r.why}</button>`}</div>`}),'この条件のレースはありません。');
   return top+pane(body,'t'+t)+nav(t)},
  blood(){const h=G.h,t=V.blood;return topbar(esc(h.n)+'の血統')+tabs('blood',['血統図','遺伝子','系統'])+pane(t===0?wheel(h.ped.s,h.ped.d,'本馬'):t===1?genes(h):`<h2>系統の得意分野</h2>${legend()}`)+nav(3)},
@@ -1805,9 +1816,10 @@ const ownSub=h=>`${ageOwn(h)}歳　${ageOwn(h)>=17?'まもなく引退':'自家�
 /* 節目の知らせ。突然終わらないように、前もって伝える */
 function miles(){
  const h=G.h;if(!h||dlg.open||out())return 0;const a=abs(),m=h.ms??=[],hit=(k,c)=>c&&!m.includes(k)&&m.push(k),ok='<button class="go" style="width:100%;margin-top:12px" data-a="close">分かりました</button>',two='<div class="two"><button class="alt" data-a="ret">引退させる</button><button class="go" data-a="close">現役を続ける</button></div>',nm=esc(h.n);
- const pc=Math.round(gf(h,a)/gf(h,a-24)*100),pw=pc>=100?'力はまだ伸びています。':`力は去年の${pc}%ほどです。`;
+ const pc=Math.round(gf(h,a)/gf(h,a-24)*100),pw=pc>101?'去年より力を付けています。':pc>=99?'力は去年と変わらず、盛りが続いています。':`力は去年の${pc}%ほどですが、根性は衰えていません。`;
  if(maiden()&&a>=37){if(hit('m2',1))return ask(`<h2>未勝利戦は、あと半月${DEAD-a}回</h2><p>${nm}はまだ勝っていません。8月までに1勝できないと、9月に引退します。引退後は、進路を選んでから次の代に進みます。</p>${ok}`),1}
  else if(maiden()&&a>=32){if(hit('m1',1))return ask(`<h2>未勝利戦は8月までです</h2><p>${nm}に残された機会は、あと半月${DEAD-a}回。1勝すれば、6歳の終わりまで現役を続けられます。</p>${ok}`),1}
+ if(a>=48&&a<72){if(hit('y4',1))return ask(`<h2>${nm}は4歳になりました</h2><p>${['早熟型なので、完成度の高さで勝負する時期です。','体ができあがり、これから本格化する時期です。','晩成型なので、まだまだこれから強くなります。'][h.grow]}</p>${two}`),1}
  if(a>=114){if(hit('last',1))return ask(`<h2>現役最後の冬です</h2><p>${nm}は6歳。12月後半を終えると引退します。あと半月${LAST+1-a}回、最後の目標を決めましょう。</p>${two}`),1}
  else if(a>=96){if(hit('y6',1))return ask(`<h2>${nm}は6歳になりました</h2><p>${pw}現役は今年の12月までです。続けるか、ここで引退するかを選べます。</p>${two}`),1}
  else if(a>=72){if(hit('y5',1))return ask(`<h2>${nm}は5歳になりました</h2><p>${pw}6歳の12月まで現役を続けられます。引退は「記録」の「設定」から、いつでも選べます。</p>${two}`),1}
